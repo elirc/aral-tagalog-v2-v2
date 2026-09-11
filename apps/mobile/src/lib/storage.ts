@@ -40,6 +40,19 @@ export function kvSet(key: string, value: unknown): void {
   }
 }
 
+/** Same contract as kvSet, off the JS thread — for the multi-megabyte content bundle. */
+export async function kvSetAsync(key: string, value: unknown): Promise<void> {
+  if (value === null || value === undefined) {
+    await db.runAsync("DELETE FROM kv WHERE key = ?", key);
+  } else {
+    await db.runAsync(
+      "INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+      key,
+      JSON.stringify(value),
+    );
+  }
+}
+
 function insertEvents(events: ProgressEvent[]): void {
   for (const ev of events) {
     db.runSync(
