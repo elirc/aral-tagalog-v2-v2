@@ -1,0 +1,53 @@
+/* Route-level loading skeletons (loading.tsx). Shapes approximate the real
+   pages so nothing shifts when content lands. Scoped module: the global
+   stylesheet stays untouched. */
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.block {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--border);
+}
+.block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: shimmer 1.4s infinite;
+}
+:global(:root[data-theme="dark"]) .block::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .block::after { animation: none; }
+}
+.header { height: 56px; border-radius: 0 0 16px 16px; margin: -16px -16px 16px; }
+.title { height: 32px; width: 55%; margin: 8px 0 6px; }
+.sub { height: 18px; width: 75%; margin-bottom: 18px; }
+.hero { height: 148px; border-radius: 16px; margin-bottom: 16px; }
+.row { height: 20px; margin: 10px 0; }
+.card { height: 74px; border-radius: 16px; margin: 12px 0; }
+.input { height: 46px; margin: 12px 0; }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+.tile { height: 88px; border-radius: 16px; }
+.bar { height: 14px; border-radius: 7px; margin: 20px 0 28px; }
+.exercise { height: 260px; border-radius: 16px; }
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

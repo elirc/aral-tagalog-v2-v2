@@ -1,11 +1,34 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ProgressProvider } from "@/lib/progress";
+import { isIndexable, siteUrl } from "@/lib/site";
 import "@aral/ui/tokens.css";
 import "./globals.css";
 
+const SITE_NAME = "Aral";
+const DESCRIPTION =
+  "Learn Tagalog with short lessons, everyday conversations, a searchable phrasebook, and practice that follows your progress. Free, no account needed.";
+
 export const metadata: Metadata = {
-  title: "Aral — Learn Tagalog",
-  description: "Learn Tagalog with short lessons, everyday conversations, a searchable phrasebook, and practice that follows your progress.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: "Aral — Learn Tagalog", template: `%s · ${SITE_NAME}` },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: SITE_NAME, title: "Aral — Learn Tagalog", description: DESCRIPTION, locale: "en_US" },
+  twitter: { card: "summary", title: "Aral — Learn Tagalog", description: DESCRIPTION },
+  // previews and bare localhost builds are never indexed (see lib/site.ts)
+  robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
+};
+
+// Browser chrome follows the app palette in both themes; values mirror
+// packages/ui/src/index.ts (`primary` light, `bg` dark).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#58a700" },
+    { media: "(prefers-color-scheme: dark)", color: "#20262e" },
+  ],
+  width: "device-width",
+  initialScale: 1,
 };
 
 // Runs before first paint so a saved dark preference never flashes light.
@@ -20,6 +43,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
+        <noscript>
+          <div className="container">
+            <div className="center-card">
+              <h1 className="page-title">Aral — Learn Tagalog</h1>
+              <p>
+                Aral is a free app for learning Tagalog with short, game-like lessons. It needs JavaScript to
+                run the lessons and save your progress — please enable it (or allow this site in your
+                script-blocking extension) and reload.
+              </p>
+            </div>
+          </div>
+        </noscript>
         <ProgressProvider>{children}</ProgressProvider>
       </body>
     </html>

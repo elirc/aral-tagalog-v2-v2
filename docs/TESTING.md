@@ -275,6 +275,38 @@ tests the rules directly.
 | validateTiers | Every unit names a declared tier; tiers with no units and duplicate tier ids are reported; **each tier's units must be contiguous** — unlocking is scoped to a tier, so a unit stranded inside another tier would be reachable in an order the course map never shows. A course with no tiers at all is valid (flat mode); units naming tiers the course never declares are not. |
 | validateCourse | Duplicate lesson/exercise/vocab ids each reported (vocab collisions used to be *silently last-wins* in the bundle build); exercise-level problems are prefixed with the exercise id so authors can find them. |
 
+### `web-assets.test.ts`
+
+| Test | What / why |
+| --- | --- |
+| exercises stay out of browsing data; every lesson round-trips in its unit | The split-content contract: the index is navigation only, unit files are complete. |
+| review partitions index arbitrary exercise ids | Review assembly must not assume exercise ids share a lesson prefix. |
+| deterministic hashes; only the changed payload's URL changes | Immutable caching is only safe if unchanged content keeps its filename. |
+| **bootstrap is tiny and points at a hashed index equal to `index`** | **Load-time guard (Sept 2026):** the browser bundle may import only the bootstrap. If someone puts units back into it, initial JavaScript jumps from ~0.4 MB to ~2.2 MB per route; this test (and the 640 KB build budget) are what catch that. |
+
+---
+
+## apps/web — content loading and site configuration
+
+### `content-loader.test.ts`
+
+| Test | What / why |
+| --- | --- |
+| **nothing is known until the index is fetched; then metadata is synchronous** | The index is no longer bundled; `findLesson`/`unitsNow` return null/empty before `loadIndex()`, and concurrent callers share one request. |
+| **index failure retries; index disagreeing with the bootstrap is rejected** | A failed download must never be cached, and a stale or mismatched index (wrong version, wrong unit count) must not be adopted after a deploy. |
+| first lesson request loads the index automatically | Callers that only hold a lesson id still work. |
+| unit requests coalesce, audio loads with the lesson, failures are not sticky | Same discipline as before, now counting the index fetch. |
+| vocabulary loads without the index | The phrasebook must not pay for the 1.8 MB index it does not need. |
+| review order, stale ids, dedupe, cap | Unchanged review contract. |
+| hostile filenames blocked before any request | Bootstrap and index filenames go through the same allowlist as unit files. |
+
+### `site.test.ts`
+
+| Test | What / why |
+| --- | --- |
+| origin normalised; junk falls back to localhost | `metadataBase`, robots and the sitemap share one origin value. |
+| **indexable only with a declared HTTPS origin and never on a Vercel preview** | A crawled preview deployment is a hard-to-undo mistake; the default is "do not index". |
+
 ---
 
 ## `pnpm smoke` — end-to-end against a running stack

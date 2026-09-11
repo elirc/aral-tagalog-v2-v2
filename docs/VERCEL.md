@@ -56,6 +56,7 @@ Set these environment variables in Vercel for **Preview** first:
 | `DATABASE_URL` | Preview database's pooled PostgreSQL URL |
 | `JWT_SECRET` | A newly generated secret, at least 32 bytes |
 | `NEXT_PUBLIC_API_URL` | `/api` |
+| `NEXT_PUBLIC_SITE_URL` | Leave unset for previews. Set to the public `https://` origin in **Production** only — it turns on search indexing (`robots.txt`, sitemap, canonical URLs). |
 
 Generate a secret with:
 
