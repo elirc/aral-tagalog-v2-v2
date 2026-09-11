@@ -96,8 +96,10 @@ pnpm smoke       # end-to-end checks against the RUNNING stack (db + api:dev)
   `lesson_completions` + `user_state` — same event-sourced idea (DAT-02), less
   schema. Derived state is computed by the shared reducer; a cache table can
   be added if `/me` ever gets slow.
-- **Web ships the bundle at build time** rather than downloading it (content
-  updates ride deploys). Mobile does runtime download/versioning per OFF-04.
+- **Web content rides deploys.** The browser bundle carries only a 3 KB
+  bootstrap; the unit index and per-unit lesson files are immutable, hashed
+  static assets fetched on demand. Mobile does runtime download/versioning per
+  OFF-04.
 - **Audio files aren't recorded yet.** Every exercise/vocab entry has an
   `audio_ref`; players fall back to device speech synthesis when a clip is missing;
   listening exercises show a fallback when audio is unavailable. Record clips into

@@ -16,22 +16,30 @@ import {
   type TierStatus,
   type UnitOverview,
 } from "@aral/core";
+import { ContentLoadError } from "@/components/ContentLoadError";
 import { Header } from "@/components/Header";
 import { QuestPanel } from "@/components/QuestPanel";
 import { TierPlacement } from "@/components/TierPlacement";
-import { bundle } from "@/lib/content";
+import { useCourseIndex } from "@/lib/content";
 import { deviceTz, useProgress } from "@/lib/progress";
 
 const UNIT_COLORS = ["#4a8f00", "#1cb0f6", "#ce82ff", "#ff9600", "#ff4b4b", "#2bb6a3"];
+const NO_UNITS: UnitOverview[] = [];
 
 export default function CourseMapPage() {
-  const { progress, ready, user } = useProgress();
+  const { progress, ready: progressReady, user } = useProgress();
+  // The unit index is fetched, not bundled (see lib/content.ts); until it
+  // arrives the page shows the same loading state it shows for progress.
+  const { index, error: indexError, retry: retryIndex } = useCourseIndex();
+  const units = index?.units ?? NO_UNITS;
+  const courseTiers = index?.tiers;
+  const ready = progressReady && index !== null;
   const clockNow = useClock();
   const [selectedTier, setSelectedTier] = useState("");
   const done = useMemo(() => new Set(progress.completedLessonIds), [progress.completedLessonIds]);
-  const next = useMemo(() => findNextLesson(bundle.units, progress.completedLessonIds, {
-    tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds,
-  }, selectedTier || undefined), [progress.completedLessonIds, progress.unlockedTierIds, selectedTier]);
+  const next = useMemo(() => findNextLesson(units, progress.completedLessonIds, {
+    tiers: courseTiers, unlockedTierIds: progress.unlockedTierIds,
+  }, selectedTier || undefined), [units, courseTiers, progress.completedLessonIds, progress.unlockedTierIds, selectedTier]);
 
   const tz = deviceTz();
   const now = clockNow;
@@ -41,18 +49,20 @@ export default function CourseMapPage() {
   const started = progress.lessonsCompleted > 0;
   // Exact current exercise IDs are resolved lazily when review starts.
   const hasReview = progress.weakExerciseIds.length > 0;
-  const available = useMemo(() => playableLessonIds(bundle.units, progress.completedLessonIds, {
-    tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds,
-  }), [progress.completedLessonIds, progress.unlockedTierIds]);
-  const tiers = useMemo(() => tierStatuses(bundle.units, progress.completedLessonIds, {
-    tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds,
-  }), [progress.completedLessonIds, progress.unlockedTierIds]);
+  const available = useMemo(() => playableLessonIds(units, progress.completedLessonIds, {
+    tiers: courseTiers, unlockedTierIds: progress.unlockedTierIds,
+  }), [units, courseTiers, progress.completedLessonIds, progress.unlockedTierIds]);
+  const tiers = useMemo(() => tierStatuses(units, progress.completedLessonIds, {
+    tiers: courseTiers, unlockedTierIds: progress.unlockedTierIds,
+  }), [units, courseTiers, progress.completedLessonIds, progress.unlockedTierIds]);
 
   return (
     <>
       <Header />
       <main id="main-content" tabIndex={-1} className="container">
-        {!ready ? <p role="status">Loading your course…</p> : (
+        {indexError && !index ? (
+          <ContentLoadError title="Could not load the course" retryLabel="Retry" onRetry={retryIndex} />
+        ) : !ready ? <p role="status">Loading your course…</p> : (
           <>
             <h1 className="page-title">Learn Tagalog</h1>
             <p className="page-sub">Small lessons. A little progress every day.</p>
@@ -126,6 +136,7 @@ export default function CourseMapPage() {
                 <TierSection
                   key={status.tier.id}
                   status={status}
+                  allUnits={units}
                   done={done}
                   available={available}
                   nextLessonId={next?.lesson.id ?? null}
@@ -136,7 +147,7 @@ export default function CourseMapPage() {
               // flat bundle (no tiers authored): render units straight through
               <UnitList
                 key={next?.unit.id ?? "complete"}
-                units={bundle.units}
+                units={units}
                 offset={0}
                 done={done}
                 available={available}
@@ -154,21 +165,23 @@ export default function CourseMapPage() {
 /** One difficulty track: a header with its own progress, then its units. */
 function TierSection({
   status,
+  allUnits,
   done,
   available,
   nextLessonId,
   currentUnitId,
 }: {
   status: TierStatus;
+  allUnits: UnitOverview[];
   done: Set<string>;
   available: Set<string>;
   nextLessonId: string | null;
   currentUnitId: string | null;
 }) {
-  const units = useMemo(() => bundle.units.filter((u) => u.tier === status.tier.id), [status.tier.id]);
+  const units = useMemo(() => allUnits.filter((u) => u.tier === status.tier.id), [allUnits, status.tier.id]);
   // the compiler rejects empty tiers, but a hand-edited bundle should not crash
   if (units.length === 0) return null;
-  const offset = bundle.units.indexOf(units[0]!);
+  const offset = allUnits.indexOf(units[0]!);
   const color = status.tier.color ?? "var(--accent)";
   const complete = status.lessonsTotal > 0 && status.lessonsDone === status.lessonsTotal;
 

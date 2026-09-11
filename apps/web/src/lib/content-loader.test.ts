@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it, vi } from "vitest";
-import { exercisePartition, type WebCourseIndex, type WebUnitContent } from "@aral/core";
+import { exercisePartition, type WebCourseBootstrap, type WebCourseIndex, type WebUnitContent } from "@aral/core";
 import { CourseContentLoader } from "./content-loader";
 
 function fixture() {
@@ -16,7 +16,11 @@ function fixture() {
     units: [{ id: "unit1", title: "Unit", file: unitFile, lessons: [{ id: "lesson1", title: "Lesson", xp: 10 }] }],
     vocabFile, reviewFiles,
   };
+  const indexFile = "index-00000000000000000001.json";
+  const bootstrap: WebCourseBootstrap = { id: "en-tl", version: 1, title: "Course", baseLang: "en", targetLang: "tl",
+    indexFile, vocabFile, reviewFiles, unitCount: 1, lessonCount: 1 };
   const files = new Map<string, unknown>([
+    [indexFile, index],
     [unitFile, content],
     [vocabFile, { courseId: "en-tl", version: 1, vocab: { hello: { id: "hello", lemma: "Kumusta", translation: "Hello" } }, audio: {} }],
   ]);
@@ -28,32 +32,62 @@ function fixture() {
     if (!data) throw new Error("Missing file");
     return structuredClone(data);
   });
-  return { index, content, files, fetchJson, loader: new CourseContentLoader(index, fetchJson) };
+  return { index, bootstrap, content, files, fetchJson, loader: new CourseContentLoader(bootstrap, fetchJson) };
 }
 
 describe("on-demand course content", () => {
-  it("browses metadata and rejects unknown lessons without a download", async () => {
+  it("keeps the index out of the bundle: nothing is known until it is fetched, then metadata is synchronous", async () => {
     const { loader, fetchJson } = fixture();
-    expect(loader.findLesson("lesson1")?.unitTitle).toBe("Unit");
-    expect(await loader.loadLesson("missing")).toBeNull();
+    expect(loader.index).toBeNull();
+    expect(loader.findLesson("lesson1")).toBeNull();
     expect(await loader.loadReview([])).toBeNull();
     expect(fetchJson).not.toHaveBeenCalled();
+    const [a, b] = await Promise.all([loader.loadIndex(), loader.loadIndex()]);
+    expect(b).toBe(a);
+    expect(fetchJson).toHaveBeenCalledTimes(1);
+    expect(fetchJson.mock.calls[0]![0]).toBe("/_course/web/index-00000000000000000001.json");
+    expect(loader.findLesson("lesson1")?.unitTitle).toBe("Unit");
+    expect(loader.unitsNow().map((unit) => unit.id)).toEqual(["unit1"]);
+    expect(await loader.loadLesson("missing")).toBeNull();
+    expect(fetchJson).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a failed index download and rejects an index that disagrees with the bootstrap", async () => {
+    const { loader, fetchJson, index, bootstrap } = fixture();
+    fetchJson.mockRejectedValueOnce(new Error("Offline"));
+    await expect(loader.loadIndex()).rejects.toThrow("Offline");
+    expect(loader.index).toBeNull();
+    index.version = 2;
+    await expect(loader.loadIndex()).rejects.toThrow("version");
+    index.version = 1;
+    bootstrap.unitCount = 5;
+    await expect(loader.loadIndex()).rejects.toThrow("Invalid course index");
+    bootstrap.unitCount = 1;
+    expect((await loader.loadIndex()).units.length).toBe(1);
+  });
+
+  it("loads the index automatically on the first lesson request", async () => {
+    const { loader, fetchJson, content } = fixture();
+    expect(await loader.loadLesson("lesson1")).toEqual(content.unit.lessons[0]);
+    expect(fetchJson.mock.calls.map(([path]) => path.replace("/_course/web/", "").split("-")[0])).toEqual(["index", "unit"]);
   });
 
   it("coalesces concurrent unit requests and loads audio with the lesson", async () => {
     const { loader, fetchJson, content } = fixture();
+    await loader.loadIndex();
     const [a, b] = await Promise.all([loader.loadLesson("lesson1"), loader.loadLesson("lesson1")]);
     expect(a).toEqual(content.unit.lessons[0]); expect(b).toBe(a);
-    expect(fetchJson).toHaveBeenCalledTimes(1);
+    expect(fetchJson).toHaveBeenCalledTimes(2);
     expect(loader.audioFor("hello")).toEqual({ file: "audio/hello.mp3", text: "Kumusta" });
   });
 
   it("retries failed downloads instead of caching the rejection", async () => {
     const { loader, fetchJson } = fixture();
+    await loader.loadIndex();
     fetchJson.mockRejectedValueOnce(new Error("Offline"));
     await expect(loader.loadLesson("lesson1")).rejects.toThrow("Offline");
     expect(await loader.loadLesson("lesson1")).not.toBeNull();
-    expect(fetchJson).toHaveBeenCalledTimes(2);
+    expect(fetchJson).toHaveBeenCalledTimes(3);
   });
 
   it("refuses mismatched versions and can recover on retry", async () => {
@@ -66,12 +100,13 @@ describe("on-demand course content", () => {
 
   it("does not retain malformed unit payloads after a retry", async () => {
     const { loader, content, fetchJson } = fixture();
+    await loader.loadIndex();
     const exercises = content.unit.lessons[0]!.exercises;
     content.unit.lessons[0]!.exercises = [];
     await expect(loader.loadLesson("lesson1")).rejects.toThrow("Invalid lesson");
     content.unit.lessons[0]!.exercises = exercises;
     expect(await loader.loadLesson("lesson1")).not.toBeNull();
-    expect(fetchJson).toHaveBeenCalledTimes(2);
+    expect(fetchJson).toHaveBeenCalledTimes(3);
   });
 
   it("preserves oldest-first review order, skips stale IDs, deduplicates and caps at ten", async () => {
@@ -83,7 +118,7 @@ describe("on-demand course content", () => {
     expect(fetchJson.mock.calls.filter(([path]) => path.includes("/unit-")).length).toBe(1);
   });
 
-  it("loads vocabulary separately and retries its failures", async () => {
+  it("loads vocabulary separately, without the index, and retries its failures", async () => {
     const { loader, fetchJson } = fixture();
     fetchJson.mockRejectedValueOnce(new Error("Offline"));
     await expect(loader.loadVocabulary()).rejects.toThrow("Offline");
@@ -91,6 +126,7 @@ describe("on-demand course content", () => {
     await loader.loadVocabulary();
     expect(fetchJson).toHaveBeenCalledTimes(2);
     expect(fetchJson.mock.calls.every(([path]) => path.includes("/vocab-"))).toBe(true);
+    expect(loader.index).toBeNull();
   });
 
   it("restores cached review audio after the bounded audio cache has evicted it", async () => {
@@ -118,8 +154,10 @@ describe("on-demand course content", () => {
   });
 
   it("blocks unexpected filenames before requesting them", async () => {
-    const { index, fetchJson } = fixture(); index.units[0]!.file = "../secrets.json";
-    await expect(new CourseContentLoader(index, fetchJson).loadLesson("lesson1")).rejects.toThrow("Invalid content file");
-    expect(fetchJson).not.toHaveBeenCalled();
+    const { index, bootstrap, fetchJson } = fixture(); index.units[0]!.file = "../secrets.json";
+    await expect(new CourseContentLoader(bootstrap, fetchJson).loadLesson("lesson1")).rejects.toThrow("Invalid content file");
+    expect(fetchJson.mock.calls.every(([path]) => path.includes("/index-"))).toBe(true);
+    const hostile = { ...bootstrap, indexFile: "../index.json" };
+    await expect(new CourseContentLoader(hostile, fetchJson).loadIndex()).rejects.toThrow("Invalid content file");
   });
 });

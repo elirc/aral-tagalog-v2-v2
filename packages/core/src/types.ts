@@ -206,6 +206,22 @@ export interface WebCourseIndex extends Omit<CourseBundle, "units" | "vocab" | "
   reviewFiles: string[];
 }
 
+/**
+ * The only course data compiled into the web JavaScript bundle: a few KB of
+ * metadata plus the hashed filenames of everything else. The full unit index
+ * (`indexFile`, ~2 MB for the current course) is fetched once at runtime and
+ * cached immutably — keeping it out of the bundle cut initial JavaScript on
+ * every learning route by an order of magnitude.
+ */
+export interface WebCourseBootstrap extends Omit<CourseBundle, "units" | "vocab" | "audio" | "audioTexts"> {
+  /** hashed file holding the WebCourseIndex */
+  indexFile: string;
+  vocabFile: string;
+  reviewFiles: string[];
+  unitCount: number;
+  lessonCount: number;
+}
+
 export interface WebUnitContent {
   courseId: string;
   version: number;

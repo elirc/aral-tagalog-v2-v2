@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { tierStatuses, type CourseTier, type UserProgress } from "@aral/core";
-import { bundle } from "@/lib/content";
+import { useCourseIndex } from "@/lib/content";
 import { newEventId, useProgress } from "@/lib/progress";
 
 /**
@@ -15,11 +15,12 @@ export function TierPlacement({ progress, onPlace }: { progress: UserProgress; o
   const { addEvents } = useProgress();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<CourseTier | null>(null);
+  const { index } = useCourseIndex();
 
-  const tiers = bundle.tiers ?? [];
-  if (tiers.length < 2) return null;
+  const tiers = index?.tiers ?? [];
+  if (!index || tiers.length < 2) return null;
 
-  const statuses = tierStatuses(bundle.units, progress.completedLessonIds, {
+  const statuses = tierStatuses(index.units, progress.completedLessonIds, {
     tiers,
     unlockedTierIds: progress.unlockedTierIds,
   });

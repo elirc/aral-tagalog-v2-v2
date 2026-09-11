@@ -4,11 +4,47 @@ This refactor keeps the full curriculum: **2,850 units, 11,397 lessons, and 102,
 
 ## Web content
 
+### September 2026: the unit index left the JavaScript bundle
+
+The previous refactor split exercise bodies into per-unit files but still
+imported `dist/web/index.json` (every unit and lesson title, 1,845,219 bytes)
+into the client bundle, which is why each learning route shipped ~2.15 MB of
+JavaScript. The browser now imports only `dist/web/bootstrap.json` (3,397
+bytes: course metadata, tiers, and the hashed filenames of the real payloads)
+through `@aral/content/web-bootstrap`. The index itself is emitted as
+`index-<hash>.json`, copied to `public/_course/web/` with the other immutable
+payloads, and fetched once at runtime by
+[CourseContentLoader.loadIndex](../apps/web/src/lib/content-loader.ts). Pages
+gate on it through `useCourseIndex()` exactly as they gate on progress, with a
+retry state; `loadLesson`/`loadReview` await it themselves.
+
+| Route | Initial JS before (bytes) | Initial JS after (bytes) |
+| --- | ---: | ---: |
+| `/` | 2,255,714 | 419,430 |
+| `/words` | 2,247,174 | 408,945 |
+| `/stats` | 2,253,456 | 408,945 |
+| `/lesson/[lessonId]` | 2,258,904 | 419,430 |
+
+Uncompressed unique layout-plus-route chunk sizes from Next's app build
+manifest, as measured by [the build verifier](../scripts/verify-vercel-build.mjs)
+— not transfer sizes and not page-load timings. The verifier's budget is now
+640 KB per route and it measures every app route rather than a fixed list. The
+index download (~1.8 MB raw, roughly 250 KB over gzip, cached immutably) moved
+from parse-blocking JavaScript to an asynchronous fetch that happens while the
+first paint and the progress hydration proceed; route-level `loading.tsx`
+skeletons cover the gap.
+
+Follow-up worth doing: split the index per difficulty tier so the course map
+fetches only the active track (~460 KB raw). That needs the shared unlock
+helpers in `packages/core` to accept per-tier lesson-id lists, so it was not
+done in this pass.
+
 [The compiler](../packages/content/src/compile.ts) produces the existing full course bundle plus smaller web artifacts through [web-assets.ts](../packages/content/src/web-assets.ts):
 
 | Artifact | Purpose |
 | --- | --- |
-| `packages/content/dist/web/index.json` | Course metadata, ordered unit/lesson titles, and asset filenames; imported by the browser instead of the full curriculum. |
+| `packages/content/dist/web/bootstrap.json` | Course metadata, tiers and the hashed filenames of everything else — the only course data imported into the browser bundle. |
+| `index-<hash>.json` (and `index.json`, the same data unhashed, for tooling) | Ordered unit/lesson titles and unit filenames; fetched once at runtime. |
 | `unit-<hash>.json` | One unit's complete lessons, exercises, and relevant audio metadata. |
 | `vocab-<hash>.json` | Vocabulary and its audio metadata, loaded when the phrasebook opens. |
 | 64 `review-<hash>.json` partitions | Exercise-ID-to-unit lookups, fetched as needed to assemble mistake review. |

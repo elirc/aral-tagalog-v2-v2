@@ -1,9 +1,9 @@
 ﻿import { createHash } from "node:crypto";
-import type { CourseBundle, WebCourseIndex, WebUnitContent, WebVocabContent, WebReviewIndex } from "@aral/core";
+import type { CourseBundle, WebCourseBootstrap, WebCourseIndex, WebUnitContent, WebVocabContent, WebReviewIndex } from "@aral/core";
 import { exercisePartition, REVIEW_INDEX_PARTITIONS } from "@aral/core";
 
 /** Pure projection apart from hashing: no file writes or compiler entry-point side effects. */
-export function buildWebAssets(bundle: CourseBundle): { index: WebCourseIndex; files: Map<string, string> } {
+export function buildWebAssets(bundle: CourseBundle): { bootstrap: WebCourseBootstrap; index: WebCourseIndex; files: Map<string, string> } {
   const files = new Map<string, string>();
   const add = (kind: string, value: unknown) => {
     const json = JSON.stringify(value);
@@ -35,13 +35,18 @@ export function buildWebAssets(bundle: CourseBundle): { index: WebCourseIndex; f
     courseId: bundle.id, version: bundle.version, vocab: bundle.vocab,
     audio: Object.fromEntries([...vocabRefs].filter((ref) => Object.hasOwn(bundle.audio, ref)).map((ref) => [ref, bundle.audio[ref]!])),
   };
-  return {
-    index: {
-      id: bundle.id, version: bundle.version, title: bundle.title, baseLang: bundle.baseLang, targetLang: bundle.targetLang,
-      tiers: bundle.tiers, units, vocabFile: add("vocab", vocab), reviewFiles: reviews.map((review) => add("review", review)),
-    },
-    files,
+  const index: WebCourseIndex = {
+    id: bundle.id, version: bundle.version, title: bundle.title, baseLang: bundle.baseLang, targetLang: bundle.targetLang,
+    tiers: bundle.tiers, units, vocabFile: add("vocab", vocab), reviewFiles: reviews.map((review) => add("review", review)),
   };
+  // The index is itself a hashed, immutable payload; only the bootstrap is
+  // imported into the browser bundle (see WebCourseBootstrap).
+  const bootstrap: WebCourseBootstrap = {
+    id: bundle.id, version: bundle.version, title: bundle.title, baseLang: bundle.baseLang, targetLang: bundle.targetLang,
+    tiers: bundle.tiers, indexFile: add("index", index), vocabFile: index.vocabFile, reviewFiles: index.reviewFiles,
+    unitCount: units.length, lessonCount: units.reduce((n, unit) => n + unit.lessons.length, 0),
+  };
+  return { bootstrap, index, files };
 }
 
 /** The API validates rewards without parsing or retaining exercise bodies. */

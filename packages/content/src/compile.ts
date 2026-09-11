@@ -280,8 +280,11 @@ async function main() {
   for (let offset = 0; offset < webFiles.length; offset += 32) {
     await Promise.all(webFiles.slice(offset, offset + 32).map(([file, body]) => writeFile(join(webDir, file), body)));
   }
-  // Publish the index only after all of its immutable files have been written.
+  // Publish the index and bootstrap only after all of their immutable files
+  // have been written. index.json is the same data as the hashed index file,
+  // kept unhashed for tooling (prepare-content enumerates files from it).
   writeFileSync(join(webDir, "index.json"), JSON.stringify(webAssets.index));
+  writeFileSync(join(webDir, "bootstrap.json"), JSON.stringify(webAssets.bootstrap));
   writeFileSync(join(outDir, "sync_catalog.json"), JSON.stringify(buildSyncCatalog(bundle)));
 
   // ref -> spoken text, consumed by scripts/generate-audio.mjs (AUD-02)

@@ -14,7 +14,7 @@ import {
 } from "@aral/core";
 import { Header } from "@/components/Header";
 import { QuestPanel } from "@/components/QuestPanel";
-import { bundle } from "@/lib/content";
+import { useCourseIndex } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 
 /* ---------- calendar/date helpers (pure "YYYY-MM-DD" math, DST-safe) ---------- */
@@ -57,6 +57,10 @@ const GOAL_PRESETS = [
 export default function StatsPage() {
   const { progress, ready, user } = useProgress();
   const clockNow = useClock();
+  // Unit/course-completion badges need the unit index; render the page with
+  // an empty list until it arrives rather than blocking the whole screen.
+  const { index } = useCourseIndex();
+  const units = index?.units ?? [];
 
   if (!ready) {
     return (
@@ -78,7 +82,7 @@ export default function StatsPage() {
   const goal = progress.dailyGoalXp || DEFAULT_DAILY_GOAL_XP;
   const goalMet = todayXp >= goal;
 
-  const earned = new Set(earnedAchievementIds(progress, bundle.units));
+  const earned = new Set(earnedAchievementIds(progress, units));
   const brandNew = progress.xpTotal === 0 && Object.keys(progress.xpByDay).length === 0;
 
   return (

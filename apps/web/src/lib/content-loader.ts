@@ -1,6 +1,6 @@
-﻿import {
+import {
   exercisePartition, REVIEW_LESSON_ID, REVIEW_MAX_EXERCISES, PRACTICE_XP,
-  type Lesson, type WebCourseIndex, type WebUnitContent, type WebVocabContent, type WebReviewIndex,
+  type Lesson, type UnitOverview, type WebCourseBootstrap, type WebCourseIndex, type WebUnitContent, type WebVocabContent, type WebReviewIndex,
 } from "@aral/core";
 
 type FetchJson = (path: string) => Promise<unknown>;
@@ -18,31 +18,73 @@ export async function fetchContentJson(path: string): Promise<unknown> {
   } finally { clearTimeout(timer); }
 }
 
-/** Public content only: no account state, progress or answers from the learner. */
+const FILE_NAME = /^(index|unit|vocab|review)-[a-f0-9]{20}\.json$/;
+
+/**
+ * Public content only: no account state, progress or answers from the learner.
+ *
+ * Only the bootstrap (a few KB) is compiled into the JavaScript bundle. The
+ * unit index — titles and ordering for every unit and lesson — is a hashed,
+ * immutable file fetched once through `loadIndex()`; everything that needs it
+ * awaits that promise, and synchronous readers (`findLesson`, `index`) see
+ * null until it has arrived.
+ */
 export class CourseContentLoader {
   private readonly lessons = new Map<string, { unitIndex: number; lessonIndex: number }>();
   private readonly units = new Map<number, Promise<WebUnitContent>>();
   private readonly reviews = new Map<number, Promise<WebReviewIndex>>();
   private vocab: Promise<WebVocabContent> | null = null;
+  private loaded: WebCourseIndex | null = null;
+  private pendingIndex: Promise<WebCourseIndex> | null = null;
   private readonly audio = new Map<string, { file?: string; text?: string | null }>();
 
-  constructor(readonly index: WebCourseIndex, private readonly fetchJson: FetchJson = fetchContentJson) {
-    index.units.forEach((unit, unitIndex) => unit.lessons.forEach((lesson, lessonIndex) => {
-      this.lessons.set(lesson.id, { unitIndex, lessonIndex });
-    }));
+  constructor(readonly bootstrap: WebCourseBootstrap, private readonly fetchJson: FetchJson = fetchContentJson) {}
+
+  /** The unit index once `loadIndex()` has resolved; null before that. */
+  get index(): WebCourseIndex | null {
+    return this.loaded;
   }
 
+  /** Fetch the unit index once; concurrent callers share the request and a failure is never cached. */
+  loadIndex(): Promise<WebCourseIndex> {
+    if (this.loaded) return Promise.resolve(this.loaded);
+    if (this.pendingIndex) return this.pendingIndex;
+    const pending = this.read<WebCourseIndex>(this.bootstrap.indexFile, "id").then((value) => {
+      if (!Array.isArray(value.units) || typeof value.vocabFile !== "string" || !Array.isArray(value.reviewFiles))
+        throw new Error("Invalid course index. Please retry.");
+      if (value.units.length !== this.bootstrap.unitCount) throw new Error("Invalid course index. Please retry.");
+      const lessons = new Map<string, { unitIndex: number; lessonIndex: number }>();
+      value.units.forEach((unit, unitIndex) => {
+        if (!unit || typeof unit.id !== "string" || !Array.isArray(unit.lessons)) throw new Error("Invalid course index. Please retry.");
+        unit.lessons.forEach((lesson, lessonIndex) => lessons.set(lesson.id, { unitIndex, lessonIndex }));
+      });
+      this.lessons.clear();
+      for (const [id, position] of lessons) this.lessons.set(id, position);
+      this.loaded = value;
+      return value;
+    });
+    this.pendingIndex = pending;
+    void pending.catch(() => { if (this.pendingIndex === pending) this.pendingIndex = null; });
+    return pending;
+  }
+
+  /** Synchronous lookup against the loaded index; null when unknown or not loaded yet. */
   findLesson(id: string) {
     const position = this.lessons.get(id);
-    if (!position) return null;
-    const unit = this.index.units[position.unitIndex]!;
-    return { lesson: unit.lessons[position.lessonIndex]!, unitTitle: unit.title, unitId: unit.id };
+    if (!position || !this.loaded) return null;
+    const unit = this.loaded.units[position.unitIndex]!;
+    return { lesson: unit.lessons[position.lessonIndex]!, unitTitle: unit.title, unitId: unit.id, tier: unit.tier };
   }
 
-  private async read<T extends { courseId: string; version: number }>(file: string): Promise<T> {
-    if (!/^(unit|vocab|review)-[a-f0-9]{20}\.json$/.test(file)) throw new Error("Invalid content file.");
-    const value = await this.fetchJson(`/_course/web/${file}`) as T | null;
-    if (!value || value.courseId !== this.index.id || value.version !== this.index.version)
+  /** Units of the loaded index, or an empty list before it arrives. */
+  unitsNow(): Array<UnitOverview & { file: string }> {
+    return this.loaded?.units ?? [];
+  }
+
+  private async read<T extends object>(file: string, idField: "courseId" | "id" = "courseId"): Promise<T> {
+    if (!FILE_NAME.test(file)) throw new Error("Invalid content file.");
+    const value = await this.fetchJson(`/_course/web/${file}`) as (T & Record<string, unknown>) | null;
+    if (!value || value[idField] !== this.bootstrap.id || value.version !== this.bootstrap.version)
       throw new Error("This content version is unavailable. Reload the app and retry.");
     return value;
   }
@@ -59,7 +101,7 @@ export class CourseContentLoader {
   private loadUnit(unitIndex: number): Promise<WebUnitContent> {
     const cached = this.units.get(unitIndex);
     if (cached) return cached.then((value) => { this.rememberAudio(value.audio, value.audioTexts); return value; });
-    const summary = this.index.units[unitIndex];
+    const summary = this.loaded?.units[unitIndex];
     if (!summary) return Promise.reject(new Error("Unit not found."));
     const pending = this.read<WebUnitContent>(summary.file).then((value) => {
       if (value.unit?.id !== summary.id || !Array.isArray(value.unit.lessons) || !value.audio || !value.audioTexts)
@@ -78,6 +120,7 @@ export class CourseContentLoader {
   }
 
   async loadLesson(id: string): Promise<Lesson | null> {
+    await this.loadIndex();
     const position = this.lessons.get(id);
     if (!position) return null;
     const content = await this.loadUnit(position.unitIndex);
@@ -90,7 +133,7 @@ export class CourseContentLoader {
 
   loadVocabulary(): Promise<WebVocabContent> {
     if (!this.vocab) {
-      const pending = this.read<WebVocabContent>(this.index.vocabFile).then((value) => {
+      const pending = this.read<WebVocabContent>(this.bootstrap.vocabFile).then((value) => {
         if (!value.vocab || Array.isArray(value.vocab) || !value.audio) throw new Error("Invalid phrasebook content.");
         this.rememberAudio(value.audio);
         return value;
@@ -104,7 +147,7 @@ export class CourseContentLoader {
   private loadReviewIndex(partition: number): Promise<WebReviewIndex> {
     const cached = this.reviews.get(partition);
     if (cached) return cached;
-    const file = this.index.reviewFiles[partition];
+    const file = this.bootstrap.reviewFiles[partition];
     if (!file) return Promise.reject(new Error("Review index is unavailable."));
     const pending = this.read<WebReviewIndex>(file).then((value) => {
       if (!value.unitsByExercise || Array.isArray(value.unitsByExercise)) throw new Error("Invalid review index.");
@@ -117,6 +160,8 @@ export class CourseContentLoader {
 
   async loadReview(weakIds: string[]): Promise<Lesson | null> {
     const ids = [...new Set(weakIds)];
+    if (ids.length === 0) return null;
+    const index = await this.loadIndex();
     const exercises: Lesson["exercises"] = [];
     // Windows of ten bound concurrent reads and stop once the short session is full.
     for (let offset = 0; offset < ids.length && exercises.length < REVIEW_MAX_EXERCISES; offset += REVIEW_MAX_EXERCISES) {
@@ -125,7 +170,7 @@ export class CourseContentLoader {
         const lookup = await this.loadReviewIndex(exercisePartition(id));
         if (!Object.hasOwn(lookup.unitsByExercise, id)) return null;
         const unitIndex = lookup.unitsByExercise[id];
-        if (!Number.isInteger(unitIndex) || unitIndex! < 0 || unitIndex! >= this.index.units.length) return null;
+        if (!Number.isInteger(unitIndex) || unitIndex! < 0 || unitIndex! >= index.units.length) return null;
         const content = await this.loadUnit(unitIndex!);
         return content.unit.lessons.flatMap((lesson) => lesson.exercises).find((exercise) => exercise.id === id) ?? null;
       }));

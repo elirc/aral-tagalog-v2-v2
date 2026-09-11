@@ -48,7 +48,16 @@ describe("split content artifacts", () => {
     expect(second.index.units[0]!.file).not.toBe(first.index.units[0]!.file);
     expect(second.index.units[1]!.file).toBe(first.index.units[1]!.file);
     expect(second.index.vocabFile).toBe(first.index.vocabFile);
-    for (const name of first.files.keys()) expect(name).toMatch(/^(unit|vocab|review)-[a-f0-9]{20}\.json$/);
+    for (const name of first.files.keys()) expect(name).toMatch(/^(index|unit|vocab|review)-[a-f0-9]{20}\.json$/);
+    expect(second.bootstrap.indexFile).not.toBe(first.bootstrap.indexFile);
+  });
+
+  it("keeps the bootstrap tiny and consistent with the hashed index it points at", () => {
+    const { bootstrap, index, files } = buildWebAssets(bundle);
+    expect(JSON.parse(files.get(bootstrap.indexFile)!)).toEqual(index);
+    expect(bootstrap).toMatchObject({ id: "en-tl", version: 7, vocabFile: index.vocabFile, reviewFiles: index.reviewFiles, unitCount: 2, lessonCount: 2 });
+    expect(JSON.stringify(bootstrap)).not.toContain("Greetings");
+    expect("units" in bootstrap).toBe(false);
   });
 
   it("emits only the fields the API needs to cap rewards", () => {

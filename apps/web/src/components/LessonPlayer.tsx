@@ -33,7 +33,7 @@ import {
   type UserAnswer,
 } from "@aral/core";
 import { playAudio } from "@/lib/audio";
-import { bundle } from "@/lib/content";
+import { courseIndexNow, findLesson } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 
 interface CompletionSummary {
@@ -115,7 +115,9 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
     // diff earned achievements and finished quests before vs. after folding
     // this completion — the reducer credits quest XP itself, so "what did I
     // just win" is a difference of two derived states, not a separate claim
-    const before = new Set(earnedAchievementIds(progress, bundle.units));
+    // a lesson can only be loaded after the index, so this is never empty in practice
+    const units = courseIndexNow()?.units ?? [];
+    const before = new Set(earnedAchievementIds(progress, units));
     const dayKey = localDayKey(now, tz);
     const questsBefore = new Set(
       questStatuses(dayKey, todayStats(progress, tz, now))
@@ -123,7 +125,7 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
         .map((q) => q.def.id),
     );
     const after = reduceEvents([event], tz, now, progress);
-    const newlyUnlocked = earnedAchievementIds(after, bundle.units).filter((id) => !before.has(id));
+    const newlyUnlocked = earnedAchievementIds(after, units).filter((id) => !before.has(id));
     const questsCompleted = questStatuses(dayKey, todayStats(after, tz, now)).filter(
       (q) => q.complete && !questsBefore.has(q.def.id),
     );
@@ -194,9 +196,10 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
 
   if (session.done) {
     const perfect = isPerfect(session);
-    const next = findNextLesson(bundle.units, [...progress.completedLessonIds, lesson.id], {
-      tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds,
-    }, bundle.units.find((unit) => unit.lessons.some((entry) => entry.id === lesson.id))?.tier);
+    const index = courseIndexNow();
+    const next = index ? findNextLesson(index.units, [...progress.completedLessonIds, lesson.id], {
+      tiers: index.tiers, unlockedTierIds: progress.unlockedTierIds,
+    }, findLesson(lesson.id)?.tier) : null;
     return (
       <div className="center-card">
         <p className="big-emoji">{perfect ? "🏆" : "🎉"}</p>

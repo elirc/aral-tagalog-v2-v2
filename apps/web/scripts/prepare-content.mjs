@@ -15,11 +15,13 @@ for (const file of ["manifest.json", "sync_catalog.json", manifest.bundle]) {
 const webIndex = JSON.parse(readFileSync(join(source, "dist/web/index.json"), "utf8"));
 const webOutput = join(output, "web");
 mkdirSync(webOutput, { recursive: true });
-const webFiles = [...webIndex.units.map((unit) => unit.file), webIndex.vocabFile, ...webIndex.reviewFiles];
+const bootstrap = JSON.parse(readFileSync(join(source, "dist/web/bootstrap.json"), "utf8"));
+if (bootstrap.version !== webIndex.version) throw new Error("Web bootstrap and index versions differ; rebuild content");
+const webFiles = [bootstrap.indexFile, ...webIndex.units.map((unit) => unit.file), webIndex.vocabFile, ...webIndex.reviewFiles];
 const uniqueWebFiles = [...new Set(webFiles)];
 for (let offset = 0; offset < uniqueWebFiles.length; offset += 32) {
   await Promise.all(uniqueWebFiles.slice(offset, offset + 32).map((file) => {
-    if (!/^(unit|vocab|review)-[a-f0-9]{20}\.json$/.test(file)) throw new Error("Invalid web content file");
+    if (!/^(index|unit|vocab|review)-[a-f0-9]{20}\.json$/.test(file)) throw new Error("Invalid web content file");
     return copyFile(join(source, "dist/web", file), join(webOutput, file));
   }));
 }

@@ -38,12 +38,18 @@ for (let offset = 0; offset < tracedFiles.length; offset += 32) {
 assert(bytes < 250 * 1024 * 1024, "Vercel function trace exceeds the 250 MB uncompressed limit");
 console.log(`Verified Vercel API trace: ${(bytes / 1024 / 1024).toFixed(1)} MB, content and password hashing included.`);
 
-// A full curriculum import once made every learning route ship 26 MB of JS.
+// A full curriculum import once made every learning route ship 26 MB of JS;
+// importing just the unit index still cost 2.15 MB. Only a ~3 KB bootstrap is
+// bundled now (the index is a fetched, immutable file), so the budget is tight
+// on purpose: a route that imports course data again fails here. Every app
+// route is measured, not a hard-coded list, so a new page cannot slip past.
+const JS_BUDGET_BYTES = 640 * 1024;
 const appManifest = JSON.parse(readFileSync(resolve(web, ".next/app-build-manifest.json"), "utf8"));
-for (const route of ["/page", "/words/page", "/stats/page", "/lesson/[lessonId]/page"]) {
+const routes = Object.keys(appManifest.pages).filter((route) => route.endsWith("/page")).sort();
+assert(routes.includes("/page") && routes.includes("/lesson/[lessonId]/page"), "Missing app route build manifest entries");
+for (const route of routes) {
   const chunks = new Set([...(appManifest.pages["/layout"] ?? []), ...(appManifest.pages[route] ?? [])]);
-  assert(appManifest.pages[route], "Missing app route build manifest: " + route);
   const initialJs = [...chunks].filter((file) => file.endsWith(".js")).reduce((sum, file) => sum + statSync(resolve(web, ".next", file)).size, 0);
-  assert(initialJs < 3 * 1024 * 1024, "Initial route JavaScript exceeds the 3 MB loading budget: " + route);
-  console.log("Verified initial JS budget " + route + ": " + (initialJs / 1024 / 1024).toFixed(2) + " MB");
+  assert(initialJs < JS_BUDGET_BYTES, "Initial route JavaScript exceeds the " + (JS_BUDGET_BYTES / 1024) + " KB loading budget: " + route + " (" + (initialJs / 1024).toFixed(0) + " KB)");
+  console.log("Verified initial JS budget " + route + ": " + (initialJs / 1024).toFixed(0) + " KB");
 }

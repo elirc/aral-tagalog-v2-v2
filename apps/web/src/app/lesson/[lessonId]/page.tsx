@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { REVIEW_LESSON_ID, type Lesson } from "@aral/core";
 import { ContentLoadError } from "@/components/ContentLoadError";
 import { LessonPlayer } from "@/components/LessonPlayer";
-import { findLesson, isLessonUnlocked, loadLesson, loadReview } from "@/lib/content";
+import { findLesson, isLessonUnlocked, loadLesson, loadReview, useCourseIndex } from "@/lib/content";
 import { useProgress } from "@/lib/progress";
 
 export default function LessonPage() {
@@ -17,9 +17,11 @@ export default function LessonPage() {
 }
 
 function LessonContent({ lessonId }: { lessonId: string }) {
-  const { progress, ready } = useProgress();
+  const { progress, ready: progressReady } = useProgress();
+  const { index, error: indexError, retry: retryIndex } = useCourseIndex();
+  const ready = progressReady && index !== null;
   const isReview = lessonId === REVIEW_LESSON_ID;
-  const found = isReview ? null : findLesson(lessonId);
+  const found = isReview || !index ? null : findLesson(lessonId);
   const unlocked = isReview || Boolean(found && isLessonUnlocked(lessonId, progress.completedLessonIds, progress.unlockedTierIds));
   const entry = useRef<{ practice: boolean; weakIds: string[] } | null>(null);
   const [loaded, setLoaded] = useState<{ lesson: Lesson | null } | null>(null);
@@ -45,7 +47,8 @@ function LessonContent({ lessonId }: { lessonId: string }) {
   }, [lessonId, isReview, found?.lesson.title, found?.unitTitle]);
 
   let content;
-  if (!ready) content = <p role="status">Loading your progress…</p>;
+  if (indexError && !index) content = <ContentLoadError title="Could not load the course" retryLabel="Retry" onRetry={retryIndex} />;
+  else if (!ready) content = <p role="status">Loading your progress…</p>;
   else if (!isReview && !found) content = <div className="center-card"><h2>Lesson not found</h2><Link href="/" className="btn btn-primary">Back to course</Link></div>;
   else if (!unlocked) content = <div className="center-card"><p className="big-emoji">🔒</p><h2>Finish earlier lessons first</h2><Link href="/" className="btn btn-primary">Back to course</Link></div>;
   else if (error) content = <ContentLoadError title="Could not load this lesson" retryLabel="Retry lesson" onRetry={() => setRetry((n) => n + 1)} />;
