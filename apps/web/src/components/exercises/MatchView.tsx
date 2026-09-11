@@ -77,6 +77,7 @@ export function MatchView({
             <button
               key={left}
               className={`pair-btn ${matched.has(left) ? "matched" : ""} ${selectedLeft === left ? "selected" : ""}`}
+              lang="fil"
               aria-pressed={selectedLeft === left}
               disabled={matched.has(left)}
               onClick={() => setSelectedLeft(left === selectedLeft ? null : left)}

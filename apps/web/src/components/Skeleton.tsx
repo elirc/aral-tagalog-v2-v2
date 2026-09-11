@@ -3,13 +3,14 @@ import styles from "@/app/skeleton.module.css";
 type Shape = "header" | "title" | "sub" | "hero" | "row" | "card" | "input" | "bar" | "exercise";
 
 /**
- * Presentational placeholder for route loading states. One polite status per
+ * Presentational placeholder for loading states. One polite status per
  * skeleton (not per block) so a screen reader hears a single announcement;
- * the shapes themselves are hidden from assistive technology.
+ * the shapes themselves are hidden from assistive technology. `bare` omits
+ * the page container for use inside an existing `.container`.
  */
-export function Skeleton({ label, shapes }: { label: string; shapes: Shape[] }) {
+export function Skeleton({ label, shapes, bare = false }: { label: string; shapes: Shape[]; bare?: boolean }) {
   return (
-    <div className={styles.page} role="status" aria-live="polite" aria-busy="true">
+    <div className={bare ? undefined : styles.page} role="status" aria-live="polite" aria-busy="true">
       <span className={styles.srOnly}>{label}</span>
       <div aria-hidden="true">
         {shapes.map((shape, index) => <div key={index} className={`${styles.block} ${styles[shape]}`} />)}

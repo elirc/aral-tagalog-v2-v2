@@ -17,6 +17,7 @@ import {
   type UnitOverview,
 } from "@aral/core";
 import { ContentLoadError } from "@/components/ContentLoadError";
+import { Skeleton } from "@/components/Skeleton";
 import { Header } from "@/components/Header";
 import { QuestPanel } from "@/components/QuestPanel";
 import { TierPlacement } from "@/components/TierPlacement";
@@ -62,7 +63,7 @@ export default function CourseMapPage() {
       <main id="main-content" tabIndex={-1} className="container">
         {indexError && !index ? (
           <ContentLoadError title="Could not load the course" retryLabel="Retry" onRetry={retryIndex} />
-        ) : !ready ? <p role="status">Loading your course…</p> : (
+        ) : !ready ? <Skeleton bare label="Loading your course" shapes={["title", "sub", "hero", "row", "card", "card", "card"]} /> : (
           <>
             <h1 className="page-title">Learn Tagalog</h1>
             <p className="page-sub">Small lessons. A little progress every day.</p>

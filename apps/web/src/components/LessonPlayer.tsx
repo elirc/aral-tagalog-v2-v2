@@ -328,7 +328,7 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
         >
           <div className="progress-fill" style={{ width: `${sessionProgress(session) * 100}%` }} />
         </div>
-        <span className="hearts">
+        <span className="hearts" role="img" aria-label={practice ? "practice session, hearts are safe" : `${hearts} of ${MAX_HEARTS} hearts`}>
           {practice ? "practice" : `❤️ ${hearts}/${MAX_HEARTS}`}
         </span>
       </div>

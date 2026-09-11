@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useDeferredValue } from "react";
 import { normalizeSearch, searchVocab, type VocabEntry } from "@aral/core";
 import { ContentLoadError } from "@/components/ContentLoadError";
 import { Header } from "@/components/Header";
+import { Skeleton } from "@/components/Skeleton";
 import { playAudio } from "@/lib/audio";
 import { loadVocabulary } from "@/lib/content";
 
@@ -39,7 +40,7 @@ export default function WordsPage() {
     <main id="main-content" tabIndex={-1} className="container">
       <h1 className="page-title">Phrasebook</h1>
       <p className="page-sub">{loading ? "Loading your" : all.length.toLocaleString()} words and phrases for everyday Tagalog. Listen, look up a meaning, and try saying it aloud.</p>
-      {loading && <p role="status">Loading phrasebook…</p>}
+      {loading && <Skeleton bare label="Loading the phrasebook" shapes={["input", "row", "card", "card", "card", "card"]} />}
       {error && <ContentLoadError title="Could not load the phrasebook" retryLabel="Retry phrasebook" onRetry={() => setRetry((n) => n + 1)} />}
       {!loading && !error && <>
       <label className="field-label" htmlFor="word-search">Find a word or phrase</label>

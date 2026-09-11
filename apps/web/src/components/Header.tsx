@@ -4,7 +4,6 @@ import { useClock } from "@/lib/use-clock";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
 import { displayStreak, levelForXp, localDayKey, MAX_HEARTS, regenerate } from "@aral/core";
 import { deviceTz, useProgress } from "@/lib/progress";
 import { ThemeToggle } from "./ThemeToggle";
@@ -12,10 +11,6 @@ import { ThemeToggle } from "./ThemeToggle";
 export function Header() {
   const pathname = usePathname();
   const clockNow = useClock();
-  useEffect(() => {
-    const title = pathname === "/words" ? "Phrasebook" : pathname === "/stats" ? "Your stats" : pathname === "/login" ? "Log in" : pathname === "/register" ? "Create an account" : "Learn Tagalog";
-    document.title = `${title} — Aral`;
-  }, [pathname]);
   const { progress, user, logout, ready, pendingCount, needsRelogin, syncStatus, syncNow, storageError, rejectedCount } = useProgress();
   if (!ready) return <header className="header"><div className="header-inner"><span className="logo">Aral</span></div></header>;
 
@@ -31,10 +26,10 @@ export function Header() {
         <div className="stats">
           <Link href="/stats" className="level-chip" title="view your stats">Lv {level}</Link>
           <Link href="/stats" className="stats-link" title="view your stats">
-            <span title="day streak">🔥 {streak}</span>
-            <span title="total XP" style={{ color: "var(--warning-text)" }}>⚡ {progress.xpTotal}</span>
+            <span role="img" aria-label={`${streak}-day streak`}>🔥 {streak}</span>
+            <span role="img" aria-label={`${progress.xpTotal} XP`} style={{ color: "var(--warning-text)" }}>⚡ {progress.xpTotal}</span>
           </Link>
-          <span className="hearts" title="hearts">
+          <span className="hearts" role="img" aria-label={`${hearts} of ${MAX_HEARTS} hearts`}>
             ❤️ {hearts}/{MAX_HEARTS}
           </span>
         </div>

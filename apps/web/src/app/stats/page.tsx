@@ -14,6 +14,7 @@ import {
 } from "@aral/core";
 import { Header } from "@/components/Header";
 import { QuestPanel } from "@/components/QuestPanel";
+import { Skeleton, SkeletonTiles } from "@/components/Skeleton";
 import { useCourseIndex } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 
@@ -66,7 +67,11 @@ export default function StatsPage() {
     return (
       <>
         <Header />
-        <main id="main-content" tabIndex={-1} className="container"><p role="status">Loading your progress…</p></main>
+        <main id="main-content" tabIndex={-1} className="container">
+          <Skeleton bare label="Loading your stats" shapes={["title", "sub"]} />
+          <SkeletonTiles />
+          <Skeleton bare label="" shapes={["bar", "card", "card"]} />
+        </main>
       </>
     );
   }

@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { REVIEW_LESSON_ID, type Lesson } from "@aral/core";
 import { ContentLoadError } from "@/components/ContentLoadError";
 import { LessonPlayer } from "@/components/LessonPlayer";
+import { Skeleton } from "@/components/Skeleton";
 import { findLesson, isLessonUnlocked, loadLesson, loadReview, useCourseIndex } from "@/lib/content";
 import { useProgress } from "@/lib/progress";
 
@@ -43,16 +44,16 @@ function LessonContent({ lessonId }: { lessonId: string }) {
   }, [lessonId, ready, unlocked, isReview, retry]);
 
   useEffect(() => {
-    document.title = isReview ? "Review mistakes — Aral" : found ? `${found.lesson.title} · ${found.unitTitle} — Aral` : "Lesson — Aral";
+    document.title = isReview ? "Review mistakes · Aral" : found ? `${found.lesson.title} · ${found.unitTitle} · Aral` : "Lesson · Aral";
   }, [lessonId, isReview, found?.lesson.title, found?.unitTitle]);
 
   let content;
   if (indexError && !index) content = <ContentLoadError title="Could not load the course" retryLabel="Retry" onRetry={retryIndex} />;
-  else if (!ready) content = <p role="status">Loading your progress…</p>;
+  else if (!ready) content = <Skeleton bare label="Loading lesson" shapes={["bar", "title", "exercise", "row"]} />;
   else if (!isReview && !found) content = <div className="center-card"><h2>Lesson not found</h2><Link href="/" className="btn btn-primary">Back to course</Link></div>;
   else if (!unlocked) content = <div className="center-card"><p className="big-emoji">🔒</p><h2>Finish earlier lessons first</h2><Link href="/" className="btn btn-primary">Back to course</Link></div>;
   else if (error) content = <ContentLoadError title="Could not load this lesson" retryLabel="Retry lesson" onRetry={() => setRetry((n) => n + 1)} />;
-  else if (!loaded) content = <div className="center-card" role="status"><h2>{isReview ? "Preparing your review…" : found?.lesson.title}</h2><p>Loading lesson…</p></div>;
+  else if (!loaded) content = <Skeleton bare label={isReview ? "Preparing your review" : `Loading ${found?.lesson.title ?? "lesson"}`} shapes={["bar", "title", "exercise", "row"]} />;
   else if (!loaded.lesson) content = <div className="center-card"><p className="big-emoji">🧹</p><h2>Nothing to review</h2><p>Mistakes from lessons in this course collect here so you can practice them again.</p><Link href="/" className="btn btn-primary">Back to course</Link></div>;
   else content = <LessonPlayer key={lessonId} lesson={loaded.lesson} practice={entry.current!.practice} />;
   return <main id="main-content" tabIndex={-1} className="container">{content}</main>;

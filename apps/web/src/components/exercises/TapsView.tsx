@@ -24,6 +24,10 @@ export function TapsView({
   };
 
   const isListen = exercise.type === "listen";
+  // Screen readers switch voice on `lang`; "fil" matches the phrasebook and the fil-PH speech fallback.
+  const promptIsTagalog = !isListen && exercise.direction === "target_to_base";
+  const chipsAreTagalog = isListen || exercise.direction === "base_to_target";
+  const chipLang = chipsAreTagalog ? "fil" : undefined;
 
   return (
     <div>
@@ -40,7 +44,7 @@ export function TapsView({
             // a listen exercise without audio is unanswerable (and would cost
             // hearts on every forced guess) — fall back to showing the sentence
             <p className="exercise-hint" role="status">
-              🔇 Audio unavailable — tap the words for: <strong>{exercise.answer}</strong>
+              🔇 Audio unavailable — tap the words for: <strong lang="fil">{exercise.answer}</strong>
             </p>
           )}
         </>
@@ -55,7 +59,7 @@ export function TapsView({
                 🔊
               </button>
             )}
-            {exercise.prompt}
+            <span lang={promptIsTagalog ? "fil" : undefined}>{exercise.prompt}</span>
           </p>
         </>
       )}
@@ -66,6 +70,7 @@ export function TapsView({
           <button
             key={`${wordIdx}-${pos}`}
             className="word-chip"
+            lang={chipLang}
             disabled={disabled}
             aria-label={`remove ${exercise.wordBank[wordIdx]}`}
             onClick={() => update(picked.filter((_, p) => p !== pos))}
@@ -80,6 +85,7 @@ export function TapsView({
           <button
             key={i}
             className={`word-chip ${picked.includes(i) ? "used" : ""}`}
+            lang={chipLang}
             aria-pressed={picked.includes(i)}
             disabled={disabled || picked.includes(i)}
             onClick={() => update([...picked, i])}
