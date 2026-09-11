@@ -40,6 +40,27 @@ export function kvSet(key: string, value: unknown): void {
   }
 }
 
+/** Existence check that never parses the value — used to drop a legacy 27 MB row unread. */
+export function kvHas(key: string): boolean {
+  return db.getFirstSync<{ one: number }>("SELECT 1 AS one FROM kv WHERE key = ?", key) !== null;
+}
+
+/**
+ * Store a downloaded course version as one row per split file, replacing any
+ * older download, atomically and off the JS thread. `files` values are
+ * already JSON, so they are written as-is and read back through kvGet.
+ */
+export async function saveContentVersion(version: number, bootstrap: unknown, files: Map<string, string>): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("DELETE FROM kv WHERE key LIKE 'content:%'");
+    for (const [file, body] of files) {
+      await db.runAsync("INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)", `content:${version}:${file}`, body);
+    }
+    await db.runAsync("INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)", `content:${version}:bootstrap`, JSON.stringify(bootstrap));
+    await db.runAsync("INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)", "contentVersion", JSON.stringify(version));
+  });
+}
+
 /** Same contract as kvSet, off the JS thread — for the multi-megabyte content bundle. */
 export async function kvSetAsync(key: string, value: unknown): Promise<void> {
   if (value === null || value === undefined) {

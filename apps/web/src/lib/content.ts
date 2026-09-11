@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { isLessonUnlocked as unlockedInUnits, type WebCourseBootstrap, type WebCourseIndex } from "@aral/core";
 import bootstrap from "@aral/content/web-bootstrap";
-import { CourseContentLoader } from "./content-loader";
+import { CourseContentLoader, fetchContentJson } from "./content-loader";
 
 /**
  * Only the bootstrap — course metadata, tiers and the hashed filenames of the
@@ -14,7 +14,7 @@ import { CourseContentLoader } from "./content-loader";
  * on demand, exactly as before.
  */
 export const course = bootstrap as WebCourseBootstrap;
-export const contentLoader = new CourseContentLoader(course);
+export const contentLoader = new CourseContentLoader(course, fetchContentJson);
 export const findLesson = (lessonId: string) => contentLoader.findLesson(lessonId);
 export const loadLesson = (lessonId: string) => contentLoader.loadLesson(lessonId);
 export const loadReview = (weakIds: string[]) => contentLoader.loadReview(weakIds);

@@ -14,3 +14,5 @@ export * from "./ads";
 export * from "./discovery";
 
 export * from "./content-index";
+export * from "./content-split";
+export * from "./content-loader";

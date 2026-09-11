@@ -1,52 +1,14 @@
-﻿import { createHash } from "node:crypto";
-import type { CourseBundle, WebCourseBootstrap, WebCourseIndex, WebUnitContent, WebVocabContent, WebReviewIndex } from "@aral/core";
-import { exercisePartition, REVIEW_INDEX_PARTITIONS } from "@aral/core";
+import { createHash } from "node:crypto";
+import { splitCourseBundle, type CourseBundle } from "@aral/core";
 
-/** Pure projection apart from hashing: no file writes or compiler entry-point side effects. */
-export function buildWebAssets(bundle: CourseBundle): { bootstrap: WebCourseBootstrap; index: WebCourseIndex; files: Map<string, string> } {
-  const files = new Map<string, string>();
-  const add = (kind: string, value: unknown) => {
-    const json = JSON.stringify(value);
-    const hash = createHash("sha256").update(json).digest("hex").slice(0, 20);
-    const file = `${kind}-${hash}.json`;
-    files.set(file, json);
-    return file;
-  };
-  const reviews: WebReviewIndex[] = Array.from({ length: REVIEW_INDEX_PARTITIONS }, () => ({
-    courseId: bundle.id, version: bundle.version, unitsByExercise: Object.create(null) as Record<string, number>,
-  }));
-  const units = bundle.units.map((unit, unitIndex) => {
-    const refs = new Set<string>();
-    for (const lesson of unit.lessons) for (const exercise of lesson.exercises) {
-      reviews[exercisePartition(exercise.id)]!.unitsByExercise[exercise.id] = unitIndex;
-      if (exercise.audio) refs.add(exercise.audio);
-    }
-    const audio = Object.fromEntries([...refs].filter((ref) => Object.hasOwn(bundle.audio, ref)).map((ref) => [ref, bundle.audio[ref]!]));
-    const audioTexts = Object.fromEntries([...refs].map((ref) => [ref, bundle.audioTexts?.[ref] ?? null]));
-    const payload: WebUnitContent = { courseId: bundle.id, version: bundle.version, unit, audio, audioTexts };
-    return {
-      id: unit.id, title: unit.title, tier: unit.tier, description: unit.description, tip: unit.tip,
-      lessons: unit.lessons.map(({ id, title, xp }) => ({ id, title, xp })),
-      file: add("unit", payload),
-    };
-  });
-  const vocabRefs = new Set(Object.values(bundle.vocab).map((entry) => entry.audio).filter((ref): ref is string => Boolean(ref)));
-  const vocab: WebVocabContent = {
-    courseId: bundle.id, version: bundle.version, vocab: bundle.vocab,
-    audio: Object.fromEntries([...vocabRefs].filter((ref) => Object.hasOwn(bundle.audio, ref)).map((ref) => [ref, bundle.audio[ref]!])),
-  };
-  const index: WebCourseIndex = {
-    id: bundle.id, version: bundle.version, title: bundle.title, baseLang: bundle.baseLang, targetLang: bundle.targetLang,
-    tiers: bundle.tiers, units, vocabFile: add("vocab", vocab), reviewFiles: reviews.map((review) => add("review", review)),
-  };
-  // The index is itself a hashed, immutable payload; only the bootstrap is
-  // imported into the browser bundle (see WebCourseBootstrap).
-  const bootstrap: WebCourseBootstrap = {
-    id: bundle.id, version: bundle.version, title: bundle.title, baseLang: bundle.baseLang, targetLang: bundle.targetLang,
-    tiers: bundle.tiers, indexFile: add("index", index), vocabFile: index.vocabFile, reviewFiles: index.reviewFiles,
-    unitCount: units.length, lessonCount: units.reduce((n, unit) => n + unit.lessons.length, 0),
-  };
-  return { bootstrap, index, files };
+/**
+ * Split content for the web app and the shipped mobile content: content-hashed
+ * filenames so unchanged payloads keep their URL (immutable caching). The split
+ * itself lives in core (`splitCourseBundle`) so the mobile app can apply the
+ * same shape to a bundle it downloads.
+ */
+export function buildWebAssets(bundle: CourseBundle) {
+  return splitCourseBundle(bundle, (kind, json) => `${kind}-${createHash("sha256").update(json).digest("hex").slice(0, 20)}.json`);
 }
 
 /** The API validates rewards without parsing or retaining exercise bodies. */

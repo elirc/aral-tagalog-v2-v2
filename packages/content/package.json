@@ -17,6 +17,10 @@
     "./web-bootstrap": {
       "types": "./src/web-bootstrap.d.ts",
       "default": "./dist/web/bootstrap.json"
+    },
+    "./native": {
+      "types": "./src/native.d.ts",
+      "default": "./dist/web/native.js"
     }
   },
   "scripts": {

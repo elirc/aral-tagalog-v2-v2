@@ -9,7 +9,7 @@ import {
   levelProgress,
   localDayKey,
 } from "@aral/core";
-import { getBundle } from "@/lib/content";
+import { useCourseIndex } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 import { font, radii, spacing, useTheme } from "@/theme";
 
@@ -68,7 +68,8 @@ export default function StatsScreen() {
   const router = useRouter();
   const { colors, styles } = useTheme();
   const { progress, addEvents } = useProgress();
-  const bundle = getBundle();
+  // unit/course-completion badges need the unit index; empty until it arrives
+  const { index } = useCourseIndex();
 
   const now = Date.now();
   const tz = deviceTz();
@@ -92,7 +93,7 @@ export default function StatsScreen() {
   const maxDayXp = Math.max(1, ...last7.map((d) => d.xp));
   const weekTotal = last7.reduce((sum, d) => sum + d.xp, 0);
 
-  const earned = new Set(earnedAchievementIds(progress, bundle.units));
+  const earned = new Set(earnedAchievementIds(progress, index?.units ?? []));
 
   const setGoal = (goalXp: number) => {
     if (goalXp === goal) return;

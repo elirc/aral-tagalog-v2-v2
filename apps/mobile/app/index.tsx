@@ -1,9 +1,8 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useRouter } from "expo-router";
-import { Alert, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  buildReviewLesson,
   findNextLesson,
   normalizeSearch,
   playableLessonIds,
@@ -14,53 +13,58 @@ import {
   MAX_HEARTS,
   PRACTICE_XP,
   regenerate,
-  type Unit,
+  type UnitOverview,
 } from "@aral/core";
-import { getBundle } from "@/lib/content";
+import { course, useCourseIndex } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 import { radii, spacing, useTheme } from "@/theme";
+
+const NO_UNITS: UnitOverview[] = [];
 
 /** Display name of a unit's difficulty tier, or null in a flat bundle. */
 function tierTitle(tierId: string | undefined): string | null {
   if (!tierId) return null;
-  return getBundle().tiers?.find((t) => t.id === tierId)?.title ?? null;
+  return course.tiers?.find((t) => t.id === tierId)?.title ?? null;
 }
 
 export default function CourseMapScreen() {
   const router = useRouter();
   const { colors, styles, toggle } = useTheme();
   const { progress, user, logout, pendingCount, needsRelogin, addEvents } = useProgress();
-  const bundle = getBundle();
+  // the unit index is read on demand, not parsed at launch; gate the map on it
+  const { index, error: indexError, retry: retryIndex } = useCourseIndex();
+  const units = index?.units ?? NO_UNITS;
+  const tiers = course.tiers;
   const [selectedTier, setSelectedTier] = useState("");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const done = useMemo(() => new Set(progress.completedLessonIds), [progress.completedLessonIds]);
-  const playable = useMemo(() => playableLessonIds(bundle.units, progress.completedLessonIds, {
-    tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds,
-  }), [bundle, progress.completedLessonIds, progress.unlockedTierIds]);
+  const playable = useMemo(() => playableLessonIds(units, progress.completedLessonIds, {
+    tiers, unlockedTierIds: progress.unlockedTierIds,
+  }), [units, tiers, progress.completedLessonIds, progress.unlockedTierIds]);
   const now = Date.now();
   const hearts = regenerate(progress.hearts, now).hearts;
   const streak = displayStreak(progress.streak, localDayKey(now, deviceTz()));
   const level = levelForXp(progress.xpTotal);
-  // count only mistakes whose exercises still exist in this bundle version
-  const reviewable = useMemo(() => buildReviewLesson(bundle.units, progress.weakExerciseIds, Number.MAX_SAFE_INTEGER)?.exercises.length ?? 0, [bundle, progress.weakExerciseIds]);
+  // exact exercise ids are resolved lazily when review starts (stale ids are skipped there)
+  const reviewable = progress.weakExerciseIds.length;
 
-  const next = useMemo(() => findNextLesson(bundle.units, progress.completedLessonIds, {
-    tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds,
-  }, selectedTier || undefined), [bundle, progress.completedLessonIds, progress.unlockedTierIds, selectedTier]);
-  const tracks = useMemo(() => tierStatuses(bundle.units, progress.completedLessonIds, { tiers: bundle.tiers, unlockedTierIds: progress.unlockedTierIds }), [bundle, progress.completedLessonIds, progress.unlockedTierIds]);
+  const next = useMemo(() => findNextLesson(units, progress.completedLessonIds, {
+    tiers, unlockedTierIds: progress.unlockedTierIds,
+  }, selectedTier || undefined), [units, tiers, progress.completedLessonIds, progress.unlockedTierIds, selectedTier]);
+  const tracks = useMemo(() => tierStatuses(units, progress.completedLessonIds, { tiers, unlockedTierIds: progress.unlockedTierIds }), [units, tiers, progress.completedLessonIds, progress.unlockedTierIds]);
   const activeTier = selectedTier || next?.unit.tier || tracks[0]?.tier.id;
   const searchTerms = useMemo(() => normalizeSearch(deferredQuery).split(" ").filter(Boolean), [deferredQuery]);
   const hasSearch = searchTerms.length > 0;
   // Build the search index only when needed, then reuse it while typing.
-  const unitSearch = useMemo(() => hasSearch ? bundle.units.map((unit, index) =>
-    normalizeSearch([unit.title, unit.description, String(index + 1), ...unit.lessons.map((lesson) => lesson.title)].filter(Boolean).join(" ")),
-  ) : [], [bundle, hasSearch]);
-  const visibleUnits = useMemo(() => bundle.units.filter((unit, index) =>
-    (!activeTier || unit.tier === activeTier) && searchTerms.every((term) => unitSearch[index]?.includes(term))),
-  [bundle, unitSearch, activeTier, searchTerms]);
+  const unitSearch = useMemo(() => hasSearch ? units.map((unit, i) =>
+    normalizeSearch([unit.title, unit.description, String(i + 1), ...unit.lessons.map((lesson) => lesson.title)].filter(Boolean).join(" ")),
+  ) : [], [units, hasSearch]);
+  const visibleUnits = useMemo(() => units.filter((unit, i) =>
+    (!activeTier || unit.tier === activeTier) && searchTerms.every((term) => unitSearch[i]?.includes(term))),
+  [units, unitSearch, activeTier, searchTerms]);
 
-  const renderUnit = ({ item: unit }: { item: Unit }) => (
+  const renderUnit = ({ item: unit }: { item: UnitOverview }) => (
     <View style={styles.card}>
       {tierTitle(unit.tier) ? (
         <Text style={[styles.muted, { fontWeight: "800", textTransform: "uppercase", fontSize: 12 }]}>
@@ -68,7 +72,7 @@ export default function CourseMapScreen() {
         </Text>
       ) : null}
       <Text style={styles.subtitle}>
-        Unit {bundle.units.indexOf(unit) + 1}: {unit.title}
+        Unit {units.indexOf(unit) + 1}: {unit.title}
       </Text>
       {unit.description ? (
         <Text style={[styles.muted, { marginBottom: spacing.sm }]}>{unit.description}</Text>
@@ -176,8 +180,20 @@ export default function CourseMapScreen() {
         </Pressable>
       </View>
 
-      {/* virtualized: the course is 50+ units, far too many lesson rows to
-          mount eagerly in a ScrollView on a mid-range phone */}
+      {indexError && !index ? (
+        <View style={[styles.card, { margin: spacing.md, alignItems: "center", gap: spacing.sm }]}>
+          <Text style={styles.subtitle}>Could not load the course</Text>
+          <Pressable style={styles.btnPrimary} accessibilityRole="button" onPress={retryIndex}>
+            <Text style={styles.btnPrimaryText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : !index ? (
+        <View style={{ padding: spacing.xl, alignItems: "center" }} accessibilityRole="progressbar" accessibilityLabel="Loading your course">
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      ) : (
+      /* virtualized: the course is 2,850 units, far too many lesson rows to
+         mount eagerly in a ScrollView on a mid-range phone */
       <FlatList
         data={visibleUnits}
         keyboardShouldPersistTaps="handled"
@@ -288,6 +304,7 @@ export default function CourseMapScreen() {
           )
         }
       />
+      )}
     </SafeAreaView>
   );
 }

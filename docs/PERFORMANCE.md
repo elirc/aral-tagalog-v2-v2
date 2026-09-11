@@ -69,6 +69,34 @@ Next 15.5.25 does not normalize Windows backslashes when matching resolved exclu
 
 ## Native behavior
 
+### September 2026: the shipped course is no longer one 27 MB module
+
+`apps/mobile` used to `require("@aral/content/bundle")` — the entire compiled
+course as a single JSON module, evaluated at launch (an object graph of
+2,850 units and 102,550 exercises built before the first screen) — and a
+downloaded update was parsed again from a single 27 MB SQLite row on every
+launch. The compiler now also emits `dist/web/native.js`, a generated
+CommonJS map of one *lazily evaluated* `require` per split file (the same
+hashed files the web app fetches), exported as `@aral/content/native`. At
+launch the app reads only the ~3 KB bootstrap; the unit index is read when
+the course map renders and a unit's exercises when a lesson opens, through
+the same `CourseContentLoader` the web app uses.
+
+A newer bundle downloaded through OFF-04 is split on device with
+`splitCourseBundle` into the same file shapes and stored one row per file in
+SQLite (`content:<version>:<file>`) in one asynchronous transaction, then
+used from the next launch. Legacy single-row bundles are deleted without ever
+being parsed.
+
+Measured: `expo export --platform android` bundles 3,919 modules (from
+about 1,000) into a 26.7 MB Hermes bytecode file — the same size as the
+single-module build, because Hermes stores the JSON as bytecode either way
+and per-unit audio maps are small. What changes is *when* it is evaluated:
+Hermes memory-maps the bytecode and runs a module's factory only on first
+`require`, so launch no longer builds the 27 MB object graph. A device
+timing was not possible in this pass; check cold start and first-lesson open
+on a low-end phone during release testing.
+
 Native keeps shipped lesson content available offline. Recorded audio is fetched on demand when used, instead of preloading the entire audio catalog before content becomes usable. An unplayed recording needs connectivity, or a working device text-to-speech fallback. Downloaded/cached recordings and device voice availability determine later offline audio behavior; this change does not promise every recording is preinstalled. Content updates and progress synchronization retain their existing account and event boundaries.
 
 ## Measurements and verification

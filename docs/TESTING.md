@@ -286,9 +286,13 @@ tests the rules directly.
 
 ---
 
-## apps/web — content loading and site configuration
+### `content-loader.test.ts` and `content-split.test.ts` (core)
 
-### `content-loader.test.ts`
+The split-content loader moved into `packages/core` so web and mobile share one
+implementation (web injects `fetch`, mobile injects `require`/SQLite reads).
+`content-split.test.ts` proves the on-device split (sequential names, no
+hashing) produces files the loader accepts and round-trips lessons, review and
+vocabulary — this is what a downloaded content update on mobile relies on.
 
 | Test | What / why |
 | --- | --- |
@@ -299,6 +303,8 @@ tests the rules directly.
 | vocabulary loads without the index | The phrasebook must not pay for the 1.8 MB index it does not need. |
 | review order, stale ids, dedupe, cap | Unchanged review contract. |
 | hostile filenames blocked before any request | Bootstrap and index filenames go through the same allowlist as unit files. |
+
+## apps/web — site configuration
 
 ### `site.test.ts`
 

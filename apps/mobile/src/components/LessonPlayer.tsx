@@ -25,7 +25,10 @@ import {
 } from "@aral/core";
 import { ads } from "@/lib/ads";
 import { playAudio } from "@/lib/audio";
-import { getBundle } from "@/lib/content";
+import { courseIndexNow } from "@/lib/content";
+import type { UnitOverview } from "@aral/core";
+
+const NO_UNITS: UnitOverview[] = [];
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 import { radii, spacing, useTheme } from "@/theme";
 import { ArrangeView } from "./exercises/ArrangeView";
@@ -59,7 +62,8 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
   const [attempt, setAttempt] = useState(0);
   const completionSent = useRef(false);
 
-  const bundle = getBundle();
+  // a lesson can only be loaded after the index, so this is never empty in practice
+  const units = courseIndexNow()?.units ?? NO_UNITS;
   const [summary, setSummary] = useState<CompletionSummary | null>(null);
 
   const hearts = regenerate(progress.hearts, Date.now()).hearts;
@@ -91,9 +95,9 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
       masteredExerciseIds: masteredExerciseIds.length > 0 ? masteredExerciseIds : undefined,
       maxCombo: session.maxCombo > 0 ? session.maxCombo : undefined,
     };
-    const before = new Set(earnedAchievementIds(progress, bundle.units));
+    const before = new Set(earnedAchievementIds(progress, units));
     const after = reduceEvents([event], tz, now, progress);
-    const newlyUnlocked = earnedAchievementIds(after, bundle.units).filter((id) => !before.has(id));
+    const newlyUnlocked = earnedAchievementIds(after, units).filter((id) => !before.has(id));
     const todayXp = after.xpByDay[localDayKey(now, tz)] ?? 0;
     const levelAfter = levelForXp(after.xpTotal);
     setSummary({
@@ -107,7 +111,7 @@ export function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice: b
     // GAM-04: interstitial cadence — noop until the AdMob provider lands
     const completions = progress.completedLessonIds.length + 1;
     if (!practice && completions % INTERSTITIAL_EVERY_N_LESSONS === 0) void ads.showInterstitial();
-  }, [session, lesson, practice, addEvents, progress, bundle.units]);
+  }, [session, lesson, practice, addEvents, progress, units]);
 
   if (session.done) {
     const perfect = isPerfect(session);

@@ -1,10 +1,10 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
-import { Pressable, SectionList, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, SectionList, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { normalizeSearch, type VocabEntry } from "@aral/core";
 import { playAudio } from "@/lib/audio";
-import { getBundle } from "@/lib/content";
+import { loadVocabulary } from "@/lib/content";
 import { font, radii, spacing, useTheme } from "@/theme";
 
 /**
@@ -18,14 +18,24 @@ export default function WordsScreen() {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
 
-  const all = useMemo(() => {
-    // Reuse the collator instead of rebuilding locale options per comparison.
-    const collator = new Intl.Collator("fil", { sensitivity: "base" });
-    return Object.values(getBundle().vocab).sort((a, b) => collator.compare(a.lemma, b.lemma));
-  }, []);
+  // the vocabulary is its own split file, read on first open (offline-safe: shipped)
+  const [all, setAll] = useState<VocabEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    void loadVocabulary().then(({ vocab }) => {
+      if (!active) return;
+      // Reuse the collator instead of rebuilding locale options per comparison.
+      const collator = new Intl.Collator("fil", { sensitivity: "base" });
+      setAll(Object.values(vocab).sort((a, b) => collator.compare(a.lemma, b.lemma)));
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
   const q = normalizeSearch(deferredQuery);
   const hasSearch = q.length > 0;
-  const searchIndex = useMemo(() => hasSearch ? all.map((entry) => ({
+  const searchIndex = useMemo(() => hasSearch && all ? all.map((entry) => ({
     entry,
     text: normalizeSearch([entry.lemma, entry.translation, entry.notes].filter(Boolean).join(" ")),
   })) : [], [all, hasSearch]);
@@ -38,7 +48,7 @@ export default function WordsScreen() {
     }
     // group by first letter for scannability (search results stay flat)
     const by = new Map<string, VocabEntry[]>();
-    for (const v of all) {
+    for (const v of all ?? []) {
       const letter = (v.lemma[0] ?? "#").toUpperCase();
       if (!by.has(letter)) by.set(letter, []);
       by.get(letter)!.push(v);
@@ -68,6 +78,18 @@ export default function WordsScreen() {
         <Text style={styles.muted}>{sections.reduce((count, section) => count + section.data.length, 0)} words</Text>
       </View>
 
+      {failed ? (
+        <View style={[styles.card, { margin: spacing.md, alignItems: "center", gap: spacing.sm }]}>
+          <Text style={styles.subtitle}>Could not load the phrasebook</Text>
+          <Pressable style={styles.btnPrimary} accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
+            <Text style={styles.btnPrimaryText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : !all ? (
+        <View style={{ padding: spacing.xl, alignItems: "center" }} accessibilityRole="progressbar" accessibilityLabel="Loading phrasebook">
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      ) : (
       <SectionList
         sections={sections}
         keyboardShouldPersistTaps="handled"
@@ -118,6 +140,7 @@ export default function WordsScreen() {
         }
         renderItem={({ item }) => <WordRow entry={item} />}
       />
+      )}
     </SafeAreaView>
   );
 }

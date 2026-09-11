@@ -10,7 +10,10 @@ vi.mock("expo-file-system", () => ({ documentDirectory: "file:///test/", getInfo
   moveAsync: mocks.move, deleteAsync: mocks.remove }));
 vi.mock("expo-speech", () => ({ stop: mocks.stop, speak: mocks.speak }));
 vi.mock("./api", () => ({ audioUrl: (file: string) => "https://example.test/" + file }));
-vi.mock("./content", () => ({ getBundle: () => ({ audio: { recorded: "audio/hello.mp3" }, audioTexts: { recorded: "Kumusta" } }) }));
+vi.mock("./content", () => ({
+  audioFor: (ref: string) => (ref === "recorded" ? { file: "audio/hello.mp3", text: "Kumusta" } : undefined),
+  audioCatalog: async () => ({ recorded: "audio/hello.mp3" }),
+}));
 import { cacheAllAudio, playAudio } from "./audio";
 
 beforeEach(() => {
