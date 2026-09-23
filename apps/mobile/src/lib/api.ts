@@ -26,9 +26,16 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** Interactive calls fail fast; the one large download gets its own budget. */
+export const REQUEST_TIMEOUT_MS = 15_000;
+/** The full course bundle is ~27 MB: 15 s would abort it below ~14 Mbps (M-02). */
+export const BUNDLE_TIMEOUT_MS = 180_000;
+/** Bundle names come from the manifest; only a plain file name may reach the URL. */
+const BUNDLE_NAME = /^[\w.-]+\.json$/;
+
+async function request<T>(path: string, init?: RequestInit, { timeoutMs = REQUEST_TIMEOUT_MS } = {}): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_URL}${path}`, {
       ...init,
@@ -76,7 +83,10 @@ export const api = {
     request<{ courseId: string; version: number; bundle: string; audio: Record<string, string> }>(
       "/content/courses/en-tl/manifest",
     ),
-  bundle: (name: string) => request<unknown>(`/content/bundles/${name}`),
+  bundle: (name: string) =>
+    BUNDLE_NAME.test(name)
+      ? request<unknown>(`/content/bundles/${name}`, undefined, { timeoutMs: BUNDLE_TIMEOUT_MS })
+      : Promise.reject(new Error("Invalid bundle name.")),
 };
 
 export function audioUrl(file: string): string {
