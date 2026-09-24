@@ -1,11 +1,12 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { buildWebAssets, buildSyncCatalog } from "./web-assets";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import type { CourseBundle, CourseTier, Exercise, Unit } from "@aral/core";
-import { validateCourse } from "./validate";
+import { lintCourse, validateCourse } from "./validate";
+import { readUnits } from "../generator/units-io.mjs";
 import {
   assertTranslateDirection,
   courseMetaSchema,
@@ -77,9 +78,22 @@ function scramble(answer: string, seed: string): string[] {
 /** ref -> Tagalog text to speak (null when we can't infer it from context) */
 const audioRefs = new Map<string, string | null>();
 
+/** refs registered with two different spoken texts (E7): one clip cannot say both */
+const audioConflicts: string[] = [];
+const spokenKey = (text: string) =>
+  text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
 function regAudio(ref: string | undefined, text?: string) {
   if (!ref) return;
-  if (!audioRefs.get(ref)) audioRefs.set(ref, text ?? null);
+  const known = audioRefs.get(ref);
+  // A clip that says a sub-phrase of the exercise text is fine (a fill_blank
+  // voicing "Walang anuman" inside "Salamat! — Walang anuman."); two texts
+  // where neither contains the other means one of them plays the wrong audio.
+  if (known && text) {
+    const [a, b] = [spokenKey(known), spokenKey(text)];
+    if (!a.includes(b) && !b.includes(a)) audioConflicts.push(`${ref}: "${known}" vs "${text}"`);
+  }
+  if (!known) audioRefs.set(ref, text ?? null);
 }
 
 function compileExercise(ex: AuthoredExercise, id: string): Exercise {
@@ -211,16 +225,16 @@ async function main() {
 
   const unitFiles = readdirSync(join(courseDir, "units")).filter((f) => f.endsWith(".yaml")).sort();
   const units: Unit[] = [];
-  // Bound filesystem concurrency while preserving source order and deterministic audio registration.
-  for (let offset = 0; offset < unitFiles.length; offset += 32) {
-    const batch = unitFiles.slice(offset, offset + 32);
-    const sources = await Promise.all(batch.map((file) => readFile(join(courseDir, "units", file), "utf8")));
-    sources.forEach((source, index) => {
-      const parsed = unitSchema.safeParse(parse(source));
-      if (!parsed.success) throw new Error(batch[index] + ": " + parsed.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
-      units.push(compileUnit(parsed.data));
-    });
-  }
+  // Parsing dominates the build (~0.2 s per unit file with `yaml`), so files
+  // are parsed across worker threads and unchanged files come from a
+  // content-hash cache (generator/units-io.mjs). Order and audio registration
+  // stay deterministic: units are compiled in sorted file order below.
+  const sources = await readUnits(unitFiles.map((file) => join(courseDir, "units", file)));
+  sources.forEach(({ unit }, index) => {
+    const parsed = unitSchema.safeParse(unit);
+    if (!parsed.success) throw new Error(unitFiles[index] + ": " + parsed.error.issues.map((issue) => issue.path.join(".") + ": " + issue.message).join("; "));
+    units.push(compileUnit(parsed.data));
+  });
   const tiers = meta.tiers?.map(compileTier);
 
   for (const v of vocab) regAudio(v.audio, v.lemma);
@@ -239,11 +253,14 @@ async function main() {
     if (!hasFile && !text) silent.push(ref);
   }
 
-  const problems = validateCourse(units, vocab, tiers);
+  const problems = [...validateCourse(units, vocab, tiers), ...audioConflicts.map((c) => `audio ref spoken two ways — ${c}`)];
   if (problems.length > 0) {
     console.error(`✗ content validation failed:\n${problems.map((p) => `  ${p}`).join("\n")}`);
     process.exit(1);
   }
+  const warnings = lintCourse(units);
+  if (warnings.length > 0)
+    console.warn(`⚠ ${warnings.length} content quality warnings (identity match pairs, repeated arrange sentences): ${warnings.slice(0, 5).join("; ")}${warnings.length > 5 ? "; …" : ""}`);
 
   const bundle: CourseBundle = {
     id: meta.id,

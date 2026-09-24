@@ -62,7 +62,7 @@ lessons:
           - ba
       - type: translate
         prompt_tl: Kung hindi ka pipili ng repridyereytor, maghahanap ka ng repridyereytor.
-        answer_en: If you won't choose a refrigerator, you will look for a refrigerator.
+        answer_en: If you do not choose a refrigerator, you will look for a refrigerator.
         extra_words:
           - never
           - other
@@ -128,7 +128,7 @@ lessons:
           - Dahil
       - type: translate
         prompt_tl: Kung hindi ako uupo, maghuhugas ako ng kawali.
-        answer_en: If I won't sit, I will wash a frying pan.
+        answer_en: If I do not sit, I will wash a frying pan.
         extra_words:
           - always
           - washing
@@ -195,7 +195,7 @@ lessons:
         audio_text: naghuhugas
       - type: fill_blank
         sentence: ___ hindi siya maghahanap ng kahoy, bibili siya ng kawali.
-        translation: If he won't look for firewood, he will buy a frying pan.
+        translation: If he does not look for firewood, he will buy a frying pan.
         answer: Kung
         options:
           - Kung
@@ -213,7 +213,7 @@ lessons:
           - wala
           - maghuhugas
       - type: translate
-        prompt_en: If you won't leave from the eatery, you will buy a bowl.
+        prompt_en: If you do not leave from the eatery, you will buy a bowl.
         answer_tl: Kung hindi ka aalis sa karinderya, bibili ka ng mangkok.
         extra_words:
           - pa
@@ -296,7 +296,7 @@ lessons:
           - there
           - will
       - type: translate
-        prompt_en: If you won't choose a refrigerator, you will look for a refrigerator.
+        prompt_en: If you do not choose a refrigerator, you will look for a refrigerator.
         answer_tl: Kung hindi ka pipili ng repridyereytor, maghahanap ka ng repridyereytor.
         extra_words:
           - bumibili

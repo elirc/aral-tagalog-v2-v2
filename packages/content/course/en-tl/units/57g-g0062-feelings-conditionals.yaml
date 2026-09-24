@@ -71,7 +71,7 @@ lessons:
           - already
           - little
       - type: choice
-        prompt: Which one means "If they won't teach at the house, they will sing at the house."?
+        prompt: Which one means "If they do not teach at the house, they will sing at the house."?
         answer: Kung hindi sila magtuturo sa bahay, kakanta sila sa bahay.
         distractors:
           - Kapag hindi sila magtuturo sa bahay, kakanta sila sa bahay.
@@ -123,7 +123,7 @@ lessons:
           - magtuturo
       - type: fill_blank
         sentence: ___ hindi ka kakanta, magwawalis ka.
-        translation: If you won't sing, you will sweep.
+        translation: If you do not sing, you will sweep.
         answer: Kung
         options:
           - Kung
@@ -178,7 +178,7 @@ lessons:
             en: visiting
       - type: translate
         prompt_tl: Kung hindi sila tatakbo, maliligo sila.
-        answer_en: If they won't run, they will take a bath.
+        answer_en: If they do not run, they will take a bath.
         extra_words:
           - friend
           - sometimes
@@ -268,9 +268,9 @@ lessons:
             en: waiting
       - type: translate
         prompt_tl: Kung hindi siya magsasalita, darating siya.
-        answer_en: If he won't speak, he will arrive.
+        answer_en: If he does not speak, he will arrive.
         accept:
-          - If she won't speak, she will arrive.
+          - If she does not speak, she will arrive.
         extra_words:
           - always
           - counting
@@ -315,7 +315,7 @@ lessons:
           - Going out
           - Will teach
       - type: choice
-        prompt: Which one means "If you won't count, you will work."?
+        prompt: Which one means "If you do not count, you will work."?
         answer: Kung hindi ka magbibilang, magtatrabaho ka.
         distractors:
           - Kapag hindi ka magbibilang, magtatrabaho ka.

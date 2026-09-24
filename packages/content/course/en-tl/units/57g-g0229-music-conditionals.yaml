@@ -67,7 +67,7 @@ lessons:
           - if
           - will
       - type: choice
-        prompt: Which one means "If he won't get a flute, he will choose a microphone."?
+        prompt: Which one means "If he does not get a flute, he will choose a microphone."?
         answer: Kung hindi siya kukuha ng plawta, pipili siya ng mikropono.
         distractors:
           - Kapag hindi siya kukuha ng plawta, pipili siya ng mikropono.
@@ -172,7 +172,7 @@ lessons:
             en: praying
       - type: translate
         prompt_tl: Kung hindi sila maglilinis ng plawta, pipili sila ng piyano.
-        answer_en: If they won't clean a flute, they will choose a piano.
+        answer_en: If they do not clean a flute, they will choose a piano.
         extra_words:
           - buying
           - there
@@ -225,7 +225,7 @@ lessons:
           - Kung pumipili siya ng tambol, pumipili siya ng tambol.
           - Habang pumipili siya ng tambol, pumipili siya ng tambol.
       - type: translate
-        prompt_en: If we won't clean a drum, we will choose a drum.
+        prompt_en: If we do not clean a drum, we will choose a drum.
         answer_tl: Kung hindi kami maglilinis ng tambol, pipili kami ng tambol.
         extra_words:
           - bukas

@@ -62,7 +62,7 @@ lessons:
           - bibili
       - type: translate
         prompt_tl: Kung hindi ako maglilinis ng tsarger, maghahanap ako ng mensahe.
-        answer_en: If I won't clean a charger, I will look for a message.
+        answer_en: If I do not clean a charger, I will look for a message.
         extra_words:
           - always
           - getting
@@ -133,9 +133,9 @@ lessons:
           - standing
       - type: translate
         prompt_tl: Kung hindi siya maghahanap ng bidyo, bibili siya ng bidyo.
-        answer_en: If he won't look for a video, he will buy a video.
+        answer_en: If he does not look for a video, he will buy a video.
         accept:
-          - If she won't look for a video, she will buy a video.
+          - If she does not look for a video, she will buy a video.
         extra_words:
           - many
           - house
@@ -211,7 +211,7 @@ lessons:
           - may
           - ang
       - type: translate
-        prompt_en: If you won't look for an app, you will look for a cellphone.
+        prompt_en: If you do not look for an app, you will look for a cellphone.
         answer_tl: Kung hindi ka maghahanap ng app, maghahanap ka ng selpon.
         extra_words:
           - sumusulat
@@ -290,7 +290,7 @@ lessons:
           - very
           - always
       - type: translate
-        prompt_en: If I won't clean a charger, I will look for a message.
+        prompt_en: If I do not clean a charger, I will look for a message.
         answer_tl: Kung hindi ako maglilinis ng tsarger, maghahanap ako ng mensahe.
         extra_words:
           - din

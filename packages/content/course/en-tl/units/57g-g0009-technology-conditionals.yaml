@@ -62,7 +62,7 @@ lessons:
           - pumipili
       - type: translate
         prompt_tl: Kung hindi ako pipili ng selpon, magwawalis ako sa mall.
-        answer_en: If I won't choose a cellphone, I will sweep at the mall.
+        answer_en: If I do not choose a cellphone, I will sweep at the mall.
         extra_words:
           - telling
           - again
@@ -130,7 +130,7 @@ lessons:
           - Dahil
       - type: translate
         prompt_tl: Kung hindi ka sasayaw, pupunta ka sa opisina.
-        answer_en: If you won't dance, you will go to the office.
+        answer_en: If you do not dance, you will go to the office.
         extra_words:
           - other
           - asking
@@ -195,7 +195,7 @@ lessons:
         audio_text: babasa
       - type: fill_blank
         sentence: ___ hindi sila maglilinis ng baterya, maghahanap sila ng password.
-        translation: If they won't clean a battery, they will look for a password.
+        translation: If they do not clean a battery, they will look for a password.
         answer: Kung
         options:
           - Kung
@@ -294,7 +294,7 @@ lessons:
           - singing
           - will
       - type: translate
-        prompt_en: If I won't choose a cellphone, I will sweep at the mall.
+        prompt_en: If I do not choose a cellphone, I will sweep at the mall.
         answer_tl: Kung hindi ako pipili ng selpon, magwawalis ako sa mall.
         extra_words:
           - sila

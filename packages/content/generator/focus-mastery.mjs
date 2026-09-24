@@ -8,7 +8,7 @@
  */
 
 import { atThe, bare, enNP, enSentence, ligate, tlSentence, vf } from "./grammar.mjs";
-import { S, options, clause, joinClauses, lower1, aspectOptions } from "./makers.mjs";
+import { S, options, clause, joinClauses, lower1, aspectOptions, enPlace } from "./makers.mjs";
 
 /** body-part and everyday idioms, with the literal reading that explains them */
 const IDIOMS = [
@@ -40,6 +40,35 @@ const PROVERBS = [
   { tl: "Ang taong nagigipit, sa patalim kumakapit.", en: "A desperate person will grasp even a blade." },
   { tl: "Walang matimtimang birhen sa matiyagang manalangin.", en: "Persistence wins in the end." },
 ];
+
+/** how Filipinos address people they owe respect to (formal-po, L26) */
+const ADDRESS = [
+  { tl: "Nanay", en: "Mom", gloss: "Mom" },
+  { tl: "Tatay", en: "Dad", gloss: "Dad" },
+  { tl: "Lola", en: "Grandma", gloss: "Grandma" },
+  { tl: "Lolo", en: "Grandpa", gloss: "Grandpa" },
+  { tl: "Tita", en: "Auntie", gloss: "Auntie" },
+  { tl: "Tito", en: "Uncle", gloss: "Uncle" },
+  { tl: "Ate", en: "Ate", gloss: "older sister (also any older woman)" },
+  { tl: "Kuya", en: "Kuya", gloss: "older brother (also any older man)" },
+  { tl: "Manong", en: "Manong", gloss: "sir (to an older man, informal)" },
+  { tl: "Manang", en: "Manang", gloss: "ma'am (to an older woman, informal)" },
+  { tl: "Dok", en: "Doc", gloss: "Doc" },
+  { tl: "Ma'am", en: "Ma'am", gloss: "Ma'am" },
+  { tl: "Sir", en: "Sir", gloss: "Sir" },
+];
+const RESPECT_FRAMES = [
+  { tl: "Opo, salamat po, {X}.", en: "Yes, thank you, {X}.", key: { word: "Opo", options: ["Opo", "Oo", "Hindi"] }, gloss: { tl: "opo", en: "yes (respectful)" } },
+  { tl: "Sige po, {X}.", en: "All right, {X}.", accept: "Okay, {X}.", key: { word: "po", options: ["po", "ka", "ba"] }, gloss: { tl: "sige po", en: "all right (polite)" } },
+  { tl: "Pasensiya na po, {X}.", en: "Sorry, {X}.", accept: "I'm sorry, {X}.", key: { word: "po", options: ["po", "ka", "ba"] }, gloss: { tl: "pasensiya na po", en: "sorry (polite)" } },
+  { tl: "Magandang umaga po, {X}.", en: "Good morning, {X}.", key: { word: "po", options: ["po", "ka", "ba"] }, gloss: { tl: "magandang umaga po", en: "good morning (polite)" } },
+];
+
+/** news happens to places and crowds: arrivals, visits, work, worship */
+const NEWS_VERBS = ["punta", "dating", "bisita", "balik", "trabaho", "tulong", "hintay", "benta", "tanim", "ani", "salita", "dasal", "lakad", "sayaw", "kanta"];
+/** what a news item can report being built (L10) */
+const BUILDABLE = ["bahay", "paaralan", "ospital", "simbahan", "palengke", "tulay", "terminal", "estasyon", "mall", "opisina", "klinika",
+  "kapilya", "aklatan", "munisipyo", "parke", "plaza", "hotel", "sinehan", "palaruan", "basketbolan", "presinto", "paliparan", "kamalig", "silid-aralan"];
 
 const HEDGES = [
   { tl: "siguro", en: "probably" },
@@ -181,12 +210,15 @@ export const MASTERY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]) ?? { tl: "matanda", en: "elder" };
+          // address terms, not job titles: you thank Lola, not "vendor"
+          const who = rng.pick(ADDRESS);
+          const frame = rng.pick(RESPECT_FRAMES);
           return S({
-            tl: tlSentence(["opo", ",", "salamat", "po", ",", person.tl]),
-            en: enSentence(["yes, thank you,", person.en]),
-            key: { word: "opo", options: ["opo", "oo", "hindi"] },
-            gloss: [{ tl: "opo", en: "yes (respectful)" }],
+            tl: frame.tl.replace("{X}", who.tl),
+            en: frame.en.replace("{X}", who.en),
+            accept: frame.accept ? [frame.accept.replace("{X}", who.en)] : [],
+            key: frame.key,
+            gloss: [frame.gloss, { tl: who.tl, en: who.gloss }],
           });
         },
       },
@@ -493,12 +525,14 @@ export const MASTERY_FOCUSES = [
           const act = ctx.action();
           if (!act) return null;
           const p = ctx.pron();
-          const c = clause(rng, ctx, { aspect: "prog", pron: p, ...act });
+          // Kumakain pa rin siya ng isda / Kumakain ka pa rin ng isda
+          const c = clause(rng, ctx, { aspect: "prog", pron: p, ...act, particles: ["pa", "rin"] });
           return S({
-            tl: `${bare(c.tl)} pa rin.`,
-            en: `${bare(c.en)} anyway.`,
-            key: { word: "rin", options: ["rin", "din", "na"] },
-            gloss: [{ tl: "pa rin", en: "still / anyway" }],
+            tl: c.tl,
+            en: c.en.replace(/^(\S+) (am|is|are) /, "$1 $2 still "),
+            accept: [`${bare(c.en)} anyway.`],
+            key: { word: "pa", options: ["pa", "na", "ba"], hint: "Still = two small words after the verb (after ka, before ako or siya)." },
+            gloss: [{ tl: "pa rin", en: "still" }],
           });
         },
       },
@@ -740,7 +774,7 @@ export const MASTERY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action({ wantPlace: true });
+          const act = ctx.action({ wantPlace: true, verbs: NEWS_VERBS });
           if (!act) return null;
           const c = clause(rng, ctx, { aspect: "comp", pron: ctx.pronById("sila"), ...act });
           return S({
@@ -769,21 +803,23 @@ export const MASTERY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const place = ctx.place();
-          const act = ctx.action();
-          if (!act) return null;
+          const act = ctx.action({ wantPlace: true, verbs: ["punta", "dating", "bisita", "hintay", "dasal", "sayaw", "kanta", "lakad"] });
+          if (!act || act.obj || !act.place) return null;
           return S({
-            tl: tlSentence([vf(act.verb, "comp"), "ang", "marami", "sa", place.tl, "kahapon"]),
-            en: enSentence(["many people", act.verb.en.past, atThe(place), "yesterday"]),
+            tl: tlSentence(["marami", "ang", vf(act.verb, "comp"), "sa", act.place.tl, "kahapon"]),
+            en: enSentence(["many people", act.verb.en.past, enPlace(act.verb, act.place), "yesterday"]),
+            accept: [enSentence(["a lot of people", act.verb.en.past, enPlace(act.verb, act.place), "yesterday"])],
             key: { word: "marami", options: ["marami", "kaunti", "wala"] },
-            gloss: [{ tl: "marami", en: "many" }, { tl: place.tl, en: place.en }],
+            gloss: [{ tl: "marami", en: "many" }, { tl: act.place.tl, en: act.place.en }],
           });
         },
       },
       {
         needs: [],
         make: (rng, ctx) => {
-          const place = ctx.place();
+          const buildable = ctx.placePool().filter((p) => BUILDABLE.includes(p.tl));
+          if (buildable.length === 0) return null;
+          const place = rng.pick(buildable);
           return S({
             tl: tlSentence(["nagsimula", "ang", "pagtatayo", "ng", "bagong", place.tl, "noong", "Lunes"]),
             en: enSentence(["construction of the new", place.en, "began on Monday"]),

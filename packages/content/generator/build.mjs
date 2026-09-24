@@ -142,7 +142,18 @@ function exFillBlank(s) {
     translation: s.en,
     answer: hole.answer,
     options: opts.slice(0, 3),
+    ...(s.key.hint ? { hint: s.key.hint } : {}),
   };
+}
+
+/**
+ * "kilo = kilo", "ringtone = ringtone": a pair whose two sides are the same
+ * word is a free point, not a question (L25). Shared by match and choice.
+ */
+function answerable(g) {
+  const tl = norm(g.tl);
+  const en = norm(g.en);
+  return en.length >= 3 && !tl.startsWith(en) && !en.startsWith(tl) && !tl.split(" ").includes(en);
 }
 
 function exArrange(s) {
@@ -166,6 +177,7 @@ function exMatch(glosses, rng) {
     const r = g.en.trim();
     if (!l || !r || left.has(norm(l)) || right.has(norm(r))) continue;
     if (l.split(" ").length > 4) continue;
+    if (!answerable(g)) continue;
     left.add(norm(l));
     right.add(norm(r));
     pairs.push({ tl: l, en: r });
@@ -178,13 +190,9 @@ function exChoiceWord(glosses, rng) {
   const pool = rng.shuffle(glosses).filter((g) => g.tl.split(" ").length <= 3);
   if (pool.length < 4) return null;
   // "kilo" -> Kilo answers itself; loanwords make a free point, not a question
-  const answerable = pool.filter((g) => {
-    const tl = norm(g.tl);
-    const en = norm(g.en);
-    return en.length >= 3 && !tl.startsWith(en) && !en.startsWith(tl) && !tl.split(" ").includes(en);
-  });
-  if (answerable.length === 0) return null;
-  const answer = answerable[0];
+  const candidates = pool.filter(answerable);
+  if (candidates.length === 0) return null;
+  const answer = candidates[0];
   const rest = pool.filter((g) => g !== answer);
   const distractors = distinct(rest.map((g) => cap(g.en))).filter((d) => norm(d) !== norm(answer.en)).slice(0, 3);
   if (distractors.length < 2) return null;
@@ -215,6 +223,7 @@ function exChoiceSentence(s, rng) {
     prompt: `Which one means "${s.en}"?`,
     answer,
     distractors: clean.slice(1),
+    ...(s.key.hint ? { hint: s.key.hint } : {}),
   };
 }
 
@@ -269,6 +278,7 @@ export function buildUnit({ focus, theme, index, seed, seen, xp, idFor }) {
   const lessons = [];
   const unitId = idFor(`${theme.id}-${focus.id}`);
   let cursor = 0;
+  const arranged = new Set();
   const nextSentence = (predicate) => {
     for (let i = 0; i < sentences.length; i++) {
       const s = sentences[(cursor + i) % sentences.length];
@@ -303,9 +313,12 @@ export function buildUnit({ focus, theme, index, seed, seen, xp, idFor }) {
         case "fill":
           ex = exFillBlank(nextSentence((s) => Boolean(s.key)));
           break;
-        case "arrange":
-          ex = exArrange(nextSentence((s) => wordCount(s.tl) >= 4 && wordCount(s.tl) <= 9));
+        case "arrange": {
+          const s = nextSentence((x) => wordCount(x.tl) >= 4 && wordCount(x.tl) <= 9 && !arranged.has(x.tl));
+          ex = arranged.has(s.tl) ? null : exArrange(s);
+          if (ex) arranged.add(s.tl);
           break;
+        }
         case "choiceSentence":
           ex = exChoiceSentence(nextSentence((s) => Boolean(s.key)), rng);
           break;

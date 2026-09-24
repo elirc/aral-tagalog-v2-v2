@@ -5,8 +5,11 @@ export function proofreadEnglish(text) {
     .replace(/\b(?:am|are|is) cannot keep a secret\b/g, "cannot keep a secret")
     .replace(/\bat the (kitchen|room|bedroom|garden|forest)\b/gi, "in the $1")
     .replace(/\bat the (street|road)\b/gi, "on the $1");
-  return text.replace(/\b([Ii]f) (I|you|he|she|we|they) will (not )?([^,]+)(?=,)/g,
-    (whole, conjunction, subject, negative, predicate) => {
+  // English takes the present in an if-clause: "If I do not eat," not
+  // "If I won't eat," / "If I will not eat," (L19)
+  return text.replace(/\b([Ii]f) (I|you|he|she|we|they) (?:will (not )?|(won't) )([^,]+)(?=,)/g,
+    (whole, conjunction, subject, notWord, wont, predicate) => {
+      const negative = notWord || wont;
       const verb = [...VERBS].sort((a,b) => b.en.base.length-a.en.base.length)
         .find((v) => predicate === v.en.base || predicate.startsWith(v.en.base + " "));
       if (!verb) return whole;

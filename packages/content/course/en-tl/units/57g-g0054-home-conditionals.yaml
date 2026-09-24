@@ -69,7 +69,7 @@ lessons:
           - always
           - will
       - type: choice
-        prompt: Which one means "If they won't close a door, they will run at the house."?
+        prompt: Which one means "If they do not close a door, they will run at the house."?
         answer: Kung hindi sila magsasara ng pinto, tatakbo sila sa bahay.
         distractors:
           - Kapag hindi sila magsasara ng pinto, tatakbo sila sa bahay.
@@ -129,7 +129,7 @@ lessons:
           - Dahil
       - type: translate
         prompt_tl: Kung hindi ako magbibihis, magsasara ako ng bintana.
-        answer_en: If I won't get dressed, I will close a window.
+        answer_en: If I do not get dressed, I will close a window.
         extra_words:
           - there
           - walking
@@ -194,7 +194,7 @@ lessons:
         audio_text: naglilinis
       - type: fill_blank
         sentence: ___ hindi ako bibili ng pinto, maghahanap ako ng bintana.
-        translation: If I won't buy a door, I will look for a window.
+        translation: If I do not buy a door, I will look for a window.
         answer: Kung
         options:
           - Kung
@@ -219,7 +219,7 @@ lessons:
           - sasakay
           - magkukuwento
       - type: choice
-        prompt: Which one means "If they won't look for a door, they will wait."?
+        prompt: Which one means "If they do not look for a door, they will wait."?
         answer: Kung hindi sila maghahanap ng pinto, maghihintay sila.
         distractors:
           - Kapag hindi sila maghahanap ng pinto, maghihintay sila.
@@ -285,7 +285,7 @@ lessons:
           - nagsasara
       - type: translate
         prompt_tl: Kung hindi ka papasok, kukuha ka ng bintana.
-        answer_en: If you won't go in, you will get a window.
+        answer_en: If you do not go in, you will get a window.
         extra_words:
           - little
           - here

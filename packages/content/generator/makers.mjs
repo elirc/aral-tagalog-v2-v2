@@ -10,6 +10,7 @@
  */
 
 import { proofreadEnglish } from "./proofread.mjs";
+import { adjectiveRoot } from "./lexicon.mjs";
 
 import {
   bare,
@@ -23,6 +24,7 @@ import {
   tlSentence,
   vf,
   atThe,
+  enclitics,
 } from "./grammar.mjs";
 
 /** build a sentence record, filling in the gender alternates automatically */
@@ -60,21 +62,38 @@ export function aspectOptions(verb, aspect) {
   return options(vf(verb, aspect), order.map((x) => verb.f[x]));
 }
 
-/** English preposition for a place adjunct, per verb */
+/**
+ * English preposition for a place adjunct, per verb. Verbs whose English
+ * changes shape with a place carry `enLoc` ("went into the office") and take
+ * no preposition here (L17).
+ */
 const PREP = {
   punta: "to the",
   tira: "in the",
-  pasok: "into the",
   balik: "to the",
   bisita: "",
   uwi: "to the",
-  alis: "from the",
-  akyat: "up the",
-  baba: "down the",
+  akyat: "",
+  kuha: "from the",
+  dala: "to the",
+  hatid: "to the",
+  dating: null,
 };
 export function prepFor(verb, place = null) {
-  if (PREP[verb.id] !== undefined) return PREP[verb.id];
+  if (place && verb.enLoc) return "";
+  if (PREP[verb.id] != null) return PREP[verb.id];
   return `${place && place.prep ? place.prep : "at"} the`;
+}
+
+/** the verb's English, switched to its with-a-place shape when a place is attached */
+export function placedVerb(verb, place) {
+  return place && verb.enLoc ? { ...verb, en: verb.enLoc } : verb;
+}
+
+/** "to the market" / "the office" / "in the kitchen" */
+export function enPlace(verb, place) {
+  const prep = prepFor(verb, place);
+  return prep ? `${prep} ${place.en}` : `the ${place.en}`;
 }
 
 /** English verb phrase with do-support negation */
@@ -101,22 +120,25 @@ export function enNegVerb(verb, aspect, subj, { habitual = false } = {}) {
  * This is the workhorse — most everyday and conversational focuses are this
  * with a different aspect, a negator, or an adverb bolted on.
  */
-export function clause(rng, ctx, { aspect, pron, verb, obj = null, place = null, time = null, negate = false }) {
+export function clause(rng, ctx, { aspect, pron, verb: bareVerb, obj = null, place = null, time = null, negate = false, particles = [] }) {
+  const verb = placedVerb(bareVerb, place);
   const habitual = Boolean(time && time.habitual);
   const tlParts = [];
   const enParts = [];
 
   if (time && time.pos === "initial") {
+    if (particles.length) throw new Error("clause: particles with a fronted time word are not modelled");
     // "Palagi akong kumakain ng isda." — the fronted adverb links to the pronoun
     tlParts.push(time.tl, ligate(pron.ang), negate ? "hindi" : null, vf(verb, aspect));
     enParts.push(pron.en);
     enParts.push(time.en);
     enParts.push(negate ? enNegVerb(verb, aspect, pron, { habitual }).main : enVerb(verb, aspect, pron, { habitual }));
   } else if (negate) {
-    tlParts.push("hindi", pron.ang, vf(verb, aspect));
+    // the clitic cluster follows hindi: Hindi ka pa kumakain / Hindi pa siya kumakain
+    tlParts.push("hindi", ...enclitics(pron.ang, particles, "hindi"), vf(verb, aspect));
     enParts.push(pron.en, enNegVerb(verb, aspect, pron, { habitual }).main);
   } else {
-    tlParts.push(vf(verb, aspect), pron.ang);
+    tlParts.push(vf(verb, aspect), ...enclitics(pron.ang, particles, vf(verb, aspect)));
     enParts.push(pron.en, enVerb(verb, aspect, pron, { habitual }));
   }
 
@@ -126,8 +148,7 @@ export function clause(rng, ctx, { aspect, pron, verb, obj = null, place = null,
   }
   if (place) {
     tlParts.push("sa", place.tl);
-    const prep = prepFor(verb, place);
-    enParts.push(prep ? `${prep} ${place.en}` : `the ${place.en}`);
+    enParts.push(enPlace(verb, place));
   }
   if (time && time.pos === "final") {
     tlParts.push(time.tl);
@@ -145,7 +166,7 @@ export function clause(rng, ctx, { aspect, pron, verb, obj = null, place = null,
     tl: tlSentence(tlParts),
     en: enSentence(enParts),
     accept,
-    key: { word: vf(verb, aspect), options: aspectOptions(verb, aspect) },
+    key: { word: vf(verb, aspect), options: aspectOptions(verb, aspect), hint: aspectHint(aspect, time) },
     gloss: [
       { tl: vf(verb, aspect), en: negate ? verb.en.base : enVerb(verb, aspect, pron, { habitual }).replace(/^(am|is|are) /, "") },
       ...(obj ? [{ tl: obj.tl, en: obj.en }] : []),
@@ -159,9 +180,11 @@ export function clause(rng, ctx, { aspect, pron, verb, obj = null, place = null,
  * Yes/no question: "ba" sits right after the pronoun, and English switches to
  * do/be/will support ("Kumain ka ba ng kanin?" -> "Did you eat rice?").
  */
-export function baQuestion(rng, ctx, { aspect, pron, verb, obj = null, place = null, time = null }) {
+export function baQuestion(rng, ctx, { aspect, pron, verb: bareVerb, obj = null, place = null, time = null }) {
+  const verb = placedVerb(bareVerb, place);
   const habitual = Boolean(time && time.habitual);
-  const tlParts = [vf(verb, aspect), pron.ang, "ba"];
+  // ka precedes ba; ba precedes ako/siya/kami/sila: Kumain ka ba? / Kumain ba siya?
+  const tlParts = [vf(verb, aspect), ...enclitics(pron.ang, ["ba"])];
   const aux =
     aspect === "comp"
       ? "did"
@@ -180,8 +203,7 @@ export function baQuestion(rng, ctx, { aspect, pron, verb, obj = null, place = n
   }
   if (place) {
     tlParts.push("sa", place.tl);
-    const prep = prepFor(verb, place);
-    enParts.push(prep ? `${prep} ${place.en}` : `the ${place.en}`);
+    enParts.push(enPlace(verb, place));
   }
   if (time) {
     tlParts.push(time.tl);
@@ -192,12 +214,23 @@ export function baQuestion(rng, ctx, { aspect, pron, verb, obj = null, place = n
     tl: tlSentence(tlParts, { q: true }),
     en: enSentence(enParts, { q: true }),
     q: true,
-    key: { word: "ba", options: ["ba", "na", "pa"] },
+    key: { word: "ba", options: ["ba", "na", "pa"], hint: "A yes/no question needs the question particle. It comes after ka, but before ako, siya, kami and sila." },
     gloss: [
-      { tl: vf(verb, aspect), en: verb.en.base },
+      // the same aspect-marked English the statement uses, so one match set
+      // never pairs "bumibili = buy" with "kumuha = got" (L24)
+      { tl: vf(verb, aspect), en: enVerb(verb, aspect, pron, { habitual }).replace(/^(am|is|are) /, "") },
       ...(obj ? [{ tl: obj.tl, en: obj.en }] : []),
     ],
   });
+}
+
+/** the reason an aspect is right, for fill-in-the-verb hints */
+export function aspectHint(aspect, time = null) {
+  const cue = time ? `"${time.tl}" (${time.en}) ` : "";
+  if (aspect === "comp") return `${cue ? cue + "points to" : "A finished action takes"} the completed form: nag-/-um-, no repeated syllable.`;
+  if (aspect === "prog") return `${cue ? cue + "points to" : "Something happening now, or a habit, takes"} the ongoing form: repeat the first syllable of the root.`;
+  if (aspect === "cont") return `${cue ? cue + "points to" : "Something not yet done takes"} the future form: repeated syllable, no nag-/-um-.`;
+  return "After gusto, kailangan, huwag and the like, the verb stays in its base form.";
 }
 
 function cap1(s) {
@@ -271,7 +304,8 @@ export function wants(rng, ctx, { noun, pron, verbWord = "gusto" }) {
 }
 
 /** "Gusto kong kumain ng isda." — linker on the ng-pronoun before a verb */
-export function wantsToVerb(rng, ctx, { pron, verb, obj = null, place = null, verbWord = "gusto" }) {
+export function wantsToVerb(rng, ctx, { pron, verb: bareVerb, obj = null, place = null, verbWord = "gusto" }) {
+  const verb = placedVerb(bareVerb, place);
   const enHead = verbWord === "gusto" ? (pron.third ? "wants" : "want") : pron.third ? "doesn't want" : "don't want";
   const tlParts = [verbWord, ligate(pron.ng), vf(verb, "inf")];
   const enParts = [pron.en, enHead, "to", verb.en.base];
@@ -281,13 +315,12 @@ export function wantsToVerb(rng, ctx, { pron, verb, obj = null, place = null, ve
   }
   if (place) {
     tlParts.push("sa", place.tl);
-    const prep = prepFor(verb, place);
-    enParts.push(prep ? `${prep} ${place.en}` : `the ${place.en}`);
+    enParts.push(enPlace(verb, place));
   }
   return S({
     tl: tlSentence(tlParts),
     en: enSentence(enParts),
-    key: { word: vf(verb, "inf"), options: aspectOptions(verb, "inf") },
+    key: { word: vf(verb, "inf"), options: aspectOptions(verb, "inf"), hint: aspectHint("inf") },
     gloss: [
       { tl: vf(verb, "inf"), en: `to ${verb.en.base}` },
       ...(obj ? [{ tl: obj.tl, en: obj.en }] : []),
@@ -310,8 +343,11 @@ export function objectFocus(rng, ctx, { verb, pron, obj, aspect = "comp" }) {
 }
 
 /** "Kumain ka ng gulay." / "Huwag kang kumain ng matamis." */
-export function command(rng, ctx, { verb, obj = null, place = null, negate = false, polite = false }) {
-  const tlParts = negate ? ["huwag", "kang", vf(verb, "inf")] : [vf(verb, "imp"), "ka", polite ? "po" : null];
+export function command(rng, ctx, { verb: bareVerb, obj = null, place = null, negate = false, polite = false }) {
+  const verb = placedVerb(bareVerb, place);
+  // "po" and the informal "ka" never share a sentence: the polite command
+  // addresses the listener as kayo — Kumain po kayo ng gulay.
+  const tlParts = negate ? ["huwag", "kang", vf(verb, "inf")] : [vf(verb, "imp"), ...(polite ? ["po", "kayo"] : ["ka"])];
   const enParts = negate ? ["don't", verb.en.base] : [verb.en.base];
   if (obj) {
     tlParts.push("ng", obj.tl);
@@ -319,8 +355,7 @@ export function command(rng, ctx, { verb, obj = null, place = null, negate = fal
   }
   if (place) {
     tlParts.push("sa", place.tl);
-    const prep = prepFor(verb, place);
-    enParts.push(prep ? `${prep} ${place.en}` : `the ${place.en}`);
+    enParts.push(enPlace(verb, place));
   }
   if (polite) enParts.push("please");
   return S({
@@ -334,7 +369,7 @@ export function command(rng, ctx, { verb, obj = null, place = null, negate = fal
 
 /** "Mas malaki ang bahay kaysa sa kotse." */
 export function equalityAdjective(tl) {
-  const root = tl.startsWith("ma") && tl !== "mahal" ? tl.slice(2) : tl;
+  const root = adjectiveRoot(tl);
   return `kasing${/^[aeiou]/.test(root) ? "-" : ""}${root}`;
 }
 

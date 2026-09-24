@@ -61,7 +61,7 @@ lessons:
           - pa
       - type: translate
         prompt_tl: Kung hindi ka bibisita, pipili ka ng melon.
-        answer_en: If you won't visit, you will choose a melon.
+        answer_en: If you do not visit, you will choose a melon.
         extra_words:
           - slowly
           - other
@@ -134,7 +134,7 @@ lessons:
           - house
       - type: translate
         prompt_tl: Kung hindi sila pipili ng dalandan, magbebenta sila ng saging.
-        answer_en: If they won't choose an orange, they will sell a banana.
+        answer_en: If they do not choose an orange, they will sell a banana.
         extra_words:
           - slowly
           - always
@@ -275,7 +275,7 @@ lessons:
           - buying
       - type: fill_blank
         sentence: ___ hindi ako kukuha ng papaya, pipili ako ng pakwan.
-        translation: If I won't get a papaya, I will choose a watermelon.
+        translation: If I do not get a papaya, I will choose a watermelon.
         answer: Kung
         options:
           - Kung
@@ -297,7 +297,7 @@ lessons:
           - will
           - again
       - type: translate
-        prompt_en: If you won't visit, you will choose a melon.
+        prompt_en: If you do not visit, you will choose a melon.
         answer_tl: Kung hindi ka bibisita, pipili ka ng melon.
         extra_words:
           - lang

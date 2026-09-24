@@ -37,7 +37,7 @@ lessons:
           - studying
       - type: fill_blank
         sentence: ___ hindi siya darating, tatawa siya sa dagat.
-        translation: If he won't arrive, he will laugh at the sea.
+        translation: If he does not arrive, he will laugh at the sea.
         answer: Kung
         options:
           - Kung
@@ -60,7 +60,7 @@ lessons:
           - kami
       - type: translate
         prompt_tl: Kung hindi sila aalis, babalik sila.
-        answer_en: If they won't leave, they will come back.
+        answer_en: If they do not leave, they will come back.
         extra_words:
           - house
           - quickly
@@ -135,7 +135,7 @@ lessons:
           - laughing
       - type: translate
         prompt_tl: Kung hindi ka aakyat, magkukuwento ka sa bukid.
-        answer_en: If you won't climb, you will tell a story on the farm.
+        answer_en: If you do not climb, you will tell a story on the farm.
         extra_words:
           - studying
           - thinking
@@ -267,7 +267,7 @@ lessons:
             en: sleeping
       - type: translate
         prompt_tl: Kung hindi kami hihiga sa bayan, magbibilang kami.
-        answer_en: If we won't lie down in the town, we will count.
+        answer_en: If we do not lie down in the town, we will count.
         extra_words:
           - there
           - visiting

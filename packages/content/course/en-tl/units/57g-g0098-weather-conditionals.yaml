@@ -69,7 +69,7 @@ lessons:
           - crying
           - getting
       - type: choice
-        prompt: Which one means "If they won't get sick, they will help on the farm."?
+        prompt: Which one means "If they do not get sick, they will help on the farm."?
         answer: Kung hindi sila magkakasakit, tutulong sila sa bukid.
         distractors:
           - Kapag hindi sila magkakasakit, tutulong sila sa bukid.
@@ -121,7 +121,7 @@ lessons:
           - hindi
       - type: fill_blank
         sentence: ___ hindi siya darating sa dagat, mag-aaral siya.
-        translation: If he won't arrive at the sea, he will study.
+        translation: If he does not arrive at the sea, he will study.
         answer: Kung
         options:
           - Kung
@@ -138,7 +138,7 @@ lessons:
           - if
       - type: translate
         prompt_tl: Kung hindi ka papasok sa bahay, gigising ka.
-        answer_en: If you won't go in into the house, you will wake up.
+        answer_en: If you do not go in into the house, you will wake up.
         extra_words:
           - there
           - maybe
@@ -223,7 +223,7 @@ lessons:
           - kami
           - pumupunta
       - type: choice
-        prompt: Which one means "If you won't get sick, you will think."?
+        prompt: Which one means "If you do not get sick, you will think."?
         answer: Kung hindi ka magkakasakit, mag-iisip ka.
         distractors:
           - Kapag hindi ka magkakasakit, mag-iisip ka.
@@ -273,7 +273,7 @@ lessons:
           - paying
       - type: fill_blank
         sentence: ___ hindi ako tutulong sa bukid, magtatrabaho ako sa bukid.
-        translation: If I won't help on the farm, I will work on the farm.
+        translation: If I do not help on the farm, I will work on the farm.
         answer: Kung
         options:
           - Kung
@@ -295,7 +295,7 @@ lessons:
           - will
           - will
       - type: translate
-        prompt_en: If I won't run, I will start on the farm.
+        prompt_en: If I do not run, I will start on the farm.
         answer_tl: Kung hindi ako tatakbo, magsisimula ako sa bukid.
         extra_words:
           - sila

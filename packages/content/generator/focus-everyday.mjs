@@ -5,13 +5,8 @@
  * the Tagalog aspect exactly.
  */
 
-import { atThe, enNP, enSentence, ligate, tlSentence, vf } from "./grammar.mjs";
+import { atThe, enNP, enSentence, enclitics, ligate, tlSentence, vf } from "./grammar.mjs";
 import { S, options, aspectOptions, clause, baQuestion, prepFor, lower1 } from "./makers.mjs";
-
-/** din after a consonant, rin after a vowel */
-function too(prev) {
-  return /[aeiouwy]$/i.test(prev) ? "rin" : "din";
-}
 
 const aspectFocus = (id, aspect, title, tip, lessonTitles) => ({
   id,
@@ -110,7 +105,8 @@ export const EVERYDAY_FOCUSES = [
         make: (rng, ctx) => {
           const act = ctx.action();
           if (!act) return null;
-          return baQuestion(rng, ctx, { aspect: rng.pick(["comp", "prog", "cont"]), pron: ctx.pron(), ...act });
+          // you ask someone else, not yourself: no "Am I getting meat?"
+          return baQuestion(rng, ctx, { aspect: rng.pick(["comp", "prog", "cont"]), pron: ctx.pronById(rng.pick(["ikaw", "siya", "sila", "kayo", "ikaw"])), ...act });
         },
       },
       {
@@ -271,12 +267,13 @@ export const EVERYDAY_FOCUSES = [
           if (!act) return null;
           const pron = ctx.pron();
           return S({
-            tl: tlSentence(["hindi", "pa", pron.ang, vf(act.verb, "prog"), act.obj ? `ng ${act.obj.tl}` : null]),
-            en: enSentence([pron.en, pron.third ? "has not" : "have not", act.verb.en.past === act.verb.en.base ? act.verb.en.base : pastPart(act.verb), "yet", act.obj ? enNP(act.obj) : null]),
+            // Hindi ka pa kumakain / Hindi pa siya kumakain — ka precedes pa
+            tl: tlSentence(["hindi", ...enclitics(pron.ang, ["pa"], "hindi"), vf(act.verb, "prog"), act.obj ? `ng ${act.obj.tl}` : null]),
+            en: enSentence([pron.en, pron.third ? "has not" : "have not", pastPart(act.verb), act.obj ? enNP(act.obj) : null, "yet"]),
             accept: [
-              enSentence([pron.en, pron.third ? "hasn't" : "haven't", pastPart(act.verb), "yet", act.obj ? enNP(act.obj) : null]),
+              enSentence([pron.en, pron.third ? "hasn't" : "haven't", pastPart(act.verb), act.obj ? enNP(act.obj) : null, "yet"]),
             ],
-            key: { word: "pa", options: ["pa", "na", "ba"] },
+            key: { word: "pa", options: ["pa", "na", "ba"], hint: "Not yet: after hindi, the ongoing verb form and a particle meaning still/yet." },
             gloss: [{ tl: "hindi pa", en: "not yet" }],
           });
         },
@@ -337,9 +334,9 @@ export const EVERYDAY_FOCUSES = [
           if (!act) return null;
           const pron = ctx.pron();
           return S({
-            tl: tlSentence([vf(act.verb, "comp"), "na", pron.ang, act.obj ? `ng ${act.obj.tl}` : null]),
+            tl: tlSentence([vf(act.verb, "comp"), ...enclitics(pron.ang, ["na"], vf(act.verb, "comp")), act.obj ? `ng ${act.obj.tl}` : null]),
             en: enSentence([pron.en, "already", act.verb.en.past, act.obj ? enNP(act.obj) : null]),
-            key: { word: "na", options: ["na", "pa", "lang"] },
+            key: { word: "na", options: ["na", "pa", "lang"], hint: "Already = a small word right after the verb (after ka, before ako or siya)." },
             gloss: [{ tl: "na", en: "already" }],
           });
         },
@@ -351,9 +348,9 @@ export const EVERYDAY_FOCUSES = [
           if (!act) return null;
           const pron = ctx.pron();
           return S({
-            tl: tlSentence([vf(act.verb, "prog"), "pa", pron.ang, act.obj ? `ng ${act.obj.tl}` : null]),
+            tl: tlSentence([vf(act.verb, "prog"), ...enclitics(pron.ang, ["pa"], vf(act.verb, "prog")), act.obj ? `ng ${act.obj.tl}` : null]),
             en: enSentence([pron.en, `${pron.be} still`, act.verb.en.ing, act.obj ? enNP(act.obj) : null]),
-            key: { word: "pa", options: ["pa", "na", "din"] },
+            key: { word: "pa", options: ["pa", "na", "din"], hint: "Still = a small word right after the verb (after ka, before ako or siya)." },
             gloss: [{ tl: "pa", en: "still" }],
           });
         },
@@ -361,7 +358,7 @@ export const EVERYDAY_FOCUSES = [
       {
         needs: ["food", "drink", "thing"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["food", "drink", "thing"]);
+          const noun = ctx.pick(["food", "drink", "thing"], { wanted: true });
           if (!noun) return null;
           const pron = ctx.pron();
           return S({
@@ -379,12 +376,15 @@ export const EVERYDAY_FOCUSES = [
           if (!act) return null;
           const pron = ctx.pron();
           const verbForm = vf(act.verb, "comp");
+          // Kumain din siya / Kumain ka rin — din after a consonant, rin after a vowel
+          const cluster = enclitics(pron.ang, ["din"], verbForm);
+          const too = cluster.find((w) => w === "din" || w === "rin");
           return S({
-            tl: tlSentence([verbForm, too(verbForm), pron.ang, act.obj ? `ng ${act.obj.tl}` : null]),
+            tl: tlSentence([verbForm, ...cluster, act.obj ? `ng ${act.obj.tl}` : null]),
             en: enSentence([pron.en, "also", act.verb.en.past, act.obj ? enNP(act.obj) : null]),
             accept: [enSentence([pron.en, act.verb.en.past, act.obj ? enNP(act.obj) : null, "too"])],
-            key: { word: too(verbForm), options: [too(verbForm), "na", "lang"] },
-            gloss: [{ tl: too(verbForm), en: "also / too" }],
+            key: { word: too, options: [too, "na", "lang"], hint: "Too/also: din after a consonant, rin after a vowel." },
+            gloss: [{ tl: too, en: "also / too" }],
           });
         },
       },
@@ -491,7 +491,7 @@ export const EVERYDAY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action();
+          const act = ctx.action({ habitual: true });
           if (!act) return null;
           return clause(rng, ctx, { aspect: "prog", pron: ctx.pron(), ...act, time: ctx.habitTime("final") });
         },
@@ -499,7 +499,7 @@ export const EVERYDAY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action();
+          const act = ctx.action({ habitual: true });
           if (!act) return null;
           return clause(rng, ctx, { aspect: "prog", pron: ctx.pron(), ...act, time: ctx.habitTime("initial") });
         },
@@ -507,7 +507,7 @@ export const EVERYDAY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action({ wantPlace: true });
+          const act = ctx.action({ wantPlace: true, habitual: true });
           if (!act) return null;
           return clause(rng, ctx, { aspect: "prog", pron: ctx.pron(), ...act, time: ctx.habitTime("final") });
         },
@@ -515,24 +515,28 @@ export const EVERYDAY_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action();
+          const act = ctx.action({ habitual: true });
           if (!act) return null;
           const pron = ctx.pron();
+          const subj = pron;
+          // sentence-final "kailanman" is stilted; speech says "kahit kailan" (L8)
           return S({
-            tl: tlSentence(["hindi", pron.ang, vf(act.verb, "prog"), act.obj ? `ng ${act.obj.tl}` : null, "kailanman"]),
-            en: enSentence([pron.en, "never", act.verb.en.base === "go" ? "go" : act.verb.en.base, act.obj ? enNP(act.obj) : null]),
-            key: { word: "kailanman", options: ["kailanman", "palagi", "minsan"] },
-            gloss: [{ tl: "hindi kailanman", en: "never" }],
+            tl: tlSentence(["hindi", pron.ang, vf(act.verb, "prog"), act.obj ? `ng ${act.obj.tl}` : null, "kahit", "kailan"]),
+            en: enSentence([pron.en, "never", act.verb.en.base, act.obj ? enNP(act.obj) : null]),
+            accept: [enSentence([pron.en, subj.third ? "does not ever" : "do not ever", act.verb.en.base, act.obj ? enNP(act.obj) : null])],
+            key: { word: "kahit", options: ["kahit", "tuwing", "palagi"], hint: "Never = hindi + the verb, closed by a phrase meaning at any time at all." },
+            gloss: [{ tl: "kahit kailan", en: "ever / at any time" }],
           });
         },
       },
     ],
     qa: (rng, ctx) => {
-      const act = ctx.action();
+      const act = ctx.action({ habitual: true });
       if (!act) return null;
       return {
         q: S({
-          tl: tlSentence(["gaano", "kadalas", "ka", vf(act.verb, "prog")], { q: true }),
+          // the clitic ka comes straight after gaano: Gaano ka kadalas…? (L7)
+          tl: tlSentence(["gaano", "ka", "kadalas", vf(act.verb, "prog")], { q: true }),
           en: enSentence(["how often do you", act.verb.en.base], { q: true }),
           q: true,
           key: { word: "kadalas", options: ["kadalas", "kalayo", "kalaki"] },

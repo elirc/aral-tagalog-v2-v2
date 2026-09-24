@@ -61,7 +61,7 @@ lessons:
           - magtatanong
       - type: translate
         prompt_tl: Kung hindi kami bababa, tatakbo kami sa parke.
-        answer_en: If we won't go down, we will run at the park.
+        answer_en: If we do not go down, we will run at the park.
         extra_words:
           - listening
           - friend
@@ -134,9 +134,9 @@ lessons:
           - sleeping
       - type: translate
         prompt_tl: Kung hindi siya tutulong sa lungsod, uupo siya.
-        answer_en: If he won't help at the city, he will sit.
+        answer_en: If he does not help at the city, he will sit.
         accept:
-          - If she won't help at the city, she will sit.
+          - If she does not help at the city, she will sit.
         extra_words:
           - singing
           - sometimes
@@ -225,7 +225,7 @@ lessons:
           - nagsisimula
           - sila
       - type: choice
-        prompt: Which one means "If he won't answer at the church, he will tidy up."?
+        prompt: Which one means "If he does not answer at the church, he will tidy up."?
         answer: Kung hindi siya sasagot sa simbahan, mag-aayos siya.
         distractors:
           - Kapag hindi siya sasagot sa simbahan, mag-aayos siya.
@@ -291,7 +291,7 @@ lessons:
           - nagbibilang
       - type: translate
         prompt_tl: Kung hindi ako magtuturo sa sinehan, maghihintay ako sa plaza.
-        answer_en: If I won't teach at the cinema, I will wait at the plaza.
+        answer_en: If I do not teach at the cinema, I will wait at the plaza.
         extra_words:
           - quickly
           - telling

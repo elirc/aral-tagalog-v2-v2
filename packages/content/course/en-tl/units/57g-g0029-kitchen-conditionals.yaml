@@ -70,7 +70,7 @@ lessons:
           - today
           - looking
       - type: choice
-        prompt: Which one means "If I won't count in the kitchen, I will look for a recipe."?
+        prompt: Which one means "If I do not count in the kitchen, I will look for a recipe."?
         answer: Kung hindi ako magbibilang sa kusina, maghahanap ako ng resipe.
         distractors:
           - Kapag hindi ako magbibilang sa kusina, maghahanap ako ng resipe.
@@ -124,7 +124,7 @@ lessons:
           - doon
       - type: fill_blank
         sentence: ___ hindi ako magtatrabaho sa bahay, maglilinis ako ng kahoy.
-        translation: If I won't work at the house, I will clean firewood.
+        translation: If I do not work at the house, I will clean firewood.
         answer: Kung
         options:
           - Kung
@@ -179,7 +179,7 @@ lessons:
             en: if it rains
       - type: translate
         prompt_tl: Kung hindi ako uupo sa karinderya, kukuha ako ng kaldero.
-        answer_en: If I won't sit at the eatery, I will get a pot.
+        answer_en: If I do not sit at the eatery, I will get a pot.
         extra_words:
           - looking
           - quickly
@@ -230,7 +230,7 @@ lessons:
           - Kung bumibili ako ng repridyereytor, pumipili ako ng kahoy.
           - Habang bumibili ako ng repridyereytor, pumipili ako ng kahoy.
       - type: translate
-        prompt_en: If he won't choose a ladle, he will start.
+        prompt_en: If he does not choose a ladle, he will start.
         answer_tl: Kung hindi siya pipili ng sandok, magsisimula siya.
         extra_words:
           - nagtatrabaho
@@ -296,7 +296,7 @@ lessons:
           - many
           - getting
       - type: translate
-        prompt_en: If I won't teach, I will get a refrigerator.
+        prompt_en: If I do not teach, I will get a refrigerator.
         answer_tl: Kung hindi ako magtuturo, kukuha ako ng repridyereytor.
         extra_words:
           - dito

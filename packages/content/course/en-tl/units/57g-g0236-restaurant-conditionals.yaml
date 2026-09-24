@@ -68,7 +68,7 @@ lessons:
           - will
           - already
       - type: choice
-        prompt: Which one means "If we won't get a fork, we will choose a table."?
+        prompt: Which one means "If we do not get a fork, we will choose a table."?
         answer: Kung hindi kami kukuha ng tinidor, pipili kami ng mesa.
         distractors:
           - Kapag hindi kami kukuha ng tinidor, pipili kami ng mesa.
@@ -120,7 +120,7 @@ lessons:
           - kung
       - type: fill_blank
         sentence: ___ hindi siya magkakasakit sa restawran, maghahanap siya ng upuan.
-        translation: If he won't get sick at the restaurant, he will look for a seat.
+        translation: If he does not get sick at the restaurant, he will look for a seat.
         answer: Kung
         options:
           - Kung
@@ -173,9 +173,9 @@ lessons:
             en: will choose
       - type: translate
         prompt_tl: Kung hindi siya bibili ng plato, maglilinis siya ng upuan.
-        answer_en: If he won't buy a plate, he will clean a seat.
+        answer_en: If he does not buy a plate, he will clean a seat.
         accept:
-          - If she won't buy a plate, she will clean a seat.
+          - If she does not buy a plate, she will clean a seat.
         extra_words:
           - getting
           - looking
@@ -263,7 +263,7 @@ lessons:
             en: will get dressed
       - type: translate
         prompt_tl: Kung hindi ako pipili ng upuan, pipili ako ng plato.
-        answer_en: If I won't choose a seat, I will choose a plate.
+        answer_en: If I do not choose a seat, I will choose a plate.
         extra_words:
           - maybe
           - again

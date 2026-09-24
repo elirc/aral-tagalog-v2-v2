@@ -66,7 +66,7 @@ lessons:
           - laughing
           - here
       - type: choice
-        prompt: Which one means "If we won't go out, we will call."?
+        prompt: Which one means "If we do not go out, we will call."?
         answer: Kung hindi kami lalabas, tatawag kami.
         distractors:
           - Kapag hindi kami lalabas, tatawag kami.
@@ -118,7 +118,7 @@ lessons:
           - nagdarasal
       - type: fill_blank
         sentence: ___ hindi ako mag-aayos, papasok ako.
-        translation: If I won't tidy up, I will go in.
+        translation: If I do not tidy up, I will go in.
         answer: Kung
         options:
           - Kung
@@ -171,7 +171,7 @@ lessons:
             en: visiting
       - type: translate
         prompt_tl: Kung hindi ako tutulong sa parke, magtatrabaho ako.
-        answer_en: If I won't help at the park, I will work.
+        answer_en: If I do not help at the park, I will work.
         extra_words:
           - sometimes
           - quickly
@@ -222,7 +222,7 @@ lessons:
           - Kung lumalakad siya, tumatawa siya.
           - Habang lumalakad siya, tumatawa siya.
       - type: translate
-        prompt_en: If we won't get sick, we will speak.
+        prompt_en: If we do not get sick, we will speak.
         answer_tl: Kung hindi kami magkakasakit, magsasalita kami.
         extra_words:
           - pupunta
@@ -290,7 +290,7 @@ lessons:
           - will
           - if
       - type: translate
-        prompt_en: If you won't visit, you will go to the street.
+        prompt_en: If you do not visit, you will go to the street.
         answer_tl: Kung hindi ka bibisita, pupunta ka sa kalye.
         extra_words:
           - siya

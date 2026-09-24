@@ -66,7 +66,7 @@ lessons:
           - will
           - running
       - type: choice
-        prompt: Which one means "If you won't answer, you will iron clothes."?
+        prompt: Which one means "If you do not answer, you will iron clothes."?
         answer: Kung hindi ka sasagot, magpaplantsa ka.
         distractors:
           - Kapag hindi ka sasagot, magpaplantsa ka.
@@ -118,7 +118,7 @@ lessons:
           - dumarating
       - type: fill_blank
         sentence: ___ hindi ako magtatrabaho sa probinsya, tatawa ako.
-        translation: If I won't work in the province, I will laugh.
+        translation: If I do not work in the province, I will laugh.
         answer: Kung
         options:
           - Kung
@@ -173,9 +173,9 @@ lessons:
             en: going down
       - type: translate
         prompt_tl: Kung hindi siya ngingiti, hihiga siya.
-        answer_en: If he won't smile, he will lie down.
+        answer_en: If he does not smile, he will lie down.
         accept:
-          - If she won't smile, she will lie down.
+          - If she does not smile, she will lie down.
         extra_words:
           - today
           - already
@@ -263,9 +263,9 @@ lessons:
             en: will call
       - type: translate
         prompt_tl: Kung hindi siya magtatrabaho sa simbahan, sasakay siya.
-        answer_en: If he won't work at the church, he will ride.
+        answer_en: If he does not work at the church, he will ride.
         accept:
-          - If she won't work at the church, she will ride.
+          - If she does not work at the church, she will ride.
         extra_words:
           - maybe
           - today
@@ -308,7 +308,7 @@ lessons:
           - Praying
           - Running
       - type: choice
-        prompt: Which one means "If he won't climb up the church, he will start."?
+        prompt: Which one means "If he does not climb up the church, he will start."?
         answer: Kung hindi siya aakyat sa simbahan, magsisimula siya.
         distractors:
           - Kapag hindi siya aakyat sa simbahan, magsisimula siya.

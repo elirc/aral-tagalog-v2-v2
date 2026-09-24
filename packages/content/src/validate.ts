@@ -181,3 +181,30 @@ export function validateCourse(
   }
   return problems;
 }
+
+/**
+ * Quality warnings that do not block a build: the exercise is playable and
+ * correct, just weaker than it should be. Generated content must produce none
+ * of these (the generator filters them); hand-authored units still carry a few
+ * (e.g. `jeepney = jeepney` in a match), which is why this is not an error.
+ */
+export function lintCourse(units: Unit[]): string[] {
+  const warnings: string[] = [];
+  for (const u of units) {
+    for (const l of u.lessons) {
+      for (const ex of l.exercises) {
+        if (ex.type !== "match_pairs") continue;
+        // a pair whose two sides are the same word is a free point, not a question
+        for (const p of ex.pairs)
+          if (normalizeAnswer(p.left) === normalizeAnswer(p.right)) warnings.push(`${ex.id}: identity pair "${p.left}"`);
+      }
+    }
+    // the same sentence as two arrange exercises in one unit is a repeat, not practice
+    const arranged = new Map<string, number>();
+    for (const l of u.lessons)
+      for (const ex of l.exercises)
+        if (ex.type === "arrange") arranged.set(normalizeAnswer(ex.answer), (arranged.get(normalizeAnswer(ex.answer)) ?? 0) + 1);
+    for (const [answer, n] of arranged) if (n > 1) warnings.push(`${u.id}: arrange "${answer}" used ${n} times`);
+  }
+  return warnings;
+}

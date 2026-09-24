@@ -62,7 +62,7 @@ lessons:
           - salamat
       - type: translate
         prompt_tl: Kung hindi sila maglilinis ng bibliya, magdarasal sila.
-        answer_en: If they won't clean a bible, they will pray.
+        answer_en: If they do not clean a bible, they will pray.
         extra_words:
           - other
           - cleaning
@@ -135,7 +135,7 @@ lessons:
           - will
       - type: translate
         prompt_tl: Kung hindi ka pipili ng krus, maghahanap ka ng awit.
-        answer_en: If you won't choose a cross, you will look for a hymn.
+        answer_en: If you do not choose a cross, you will look for a hymn.
         extra_words:
           - very
           - sometimes
@@ -222,7 +222,7 @@ lessons:
           - tatawag
           - sa
       - type: choice
-        prompt: Which one means "If he won't tidy up, he will buy a cross."?
+        prompt: Which one means "If he does not tidy up, he will buy a cross."?
         answer: Kung hindi siya mag-aayos, bibili siya ng krus.
         distractors:
           - Kapag hindi siya mag-aayos, bibili siya ng krus.

@@ -69,7 +69,7 @@ lessons:
           - working
           - standing
       - type: choice
-        prompt: Which one means "If I won't stand, I will ask."?
+        prompt: Which one means "If I do not stand, I will ask."?
         answer: Kung hindi ako tatayo, magtatanong ako.
         distractors:
           - Kapag hindi ako tatayo, magtatanong ako.
@@ -121,7 +121,7 @@ lessons:
           - doon
       - type: fill_blank
         sentence: ___ hindi sila magbabayad, magwawalis sila.
-        translation: If they won't pay, they will sweep.
+        translation: If they do not pay, they will sweep.
         answer: Kung
         options:
           - Kung
@@ -136,7 +136,7 @@ lessons:
           - here
       - type: translate
         prompt_tl: Kung hindi ka lalabas sa probinsya, magsisimula ka sa probinsya.
-        answer_en: If you won't go out in the province, you will start in the province.
+        answer_en: If you do not go out in the province, you will start in the province.
         extra_words:
           - today
           - please
@@ -223,7 +223,7 @@ lessons:
           - ng
           - nagtuturo
       - type: choice
-        prompt: Which one means "If he won't pray, he will help."?
+        prompt: Which one means "If he does not pray, he will help."?
         answer: Kung hindi siya magdarasal, tutulong siya.
         distractors:
           - Kapag hindi siya magdarasal, tutulong siya.
@@ -297,7 +297,7 @@ lessons:
           - little
           - here
       - type: translate
-        prompt_en: If they won't ask, they will iron clothes.
+        prompt_en: If they do not ask, they will iron clothes.
         answer_tl: Kung hindi sila magtatanong, magpaplantsa sila.
         extra_words:
           - natutulog

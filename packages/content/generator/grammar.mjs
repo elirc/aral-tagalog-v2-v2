@@ -251,3 +251,47 @@ export function hasWord(sentence, word) {
     .split(/\s+/)
     .some((t) => slug(t) === w);
 }
+
+// ---------------------------------------------------------------- enclitics
+
+/**
+ * Second-position clitics have a fixed order (L1, L2, L6): the monosyllabic
+ * pronouns (ka, ko, mo) come first, then the particles in their own order,
+ * then the two-syllable pronouns (ako, siya, kami, tayo, kayo, sila, niya,
+ * namin…). So: Kumain ka na ba? / Kumain na ba siya? / Hindi ka pa kumakain /
+ * Hindi pa siya kumakain / Kumakain pa rin siya.
+ */
+export const MONO_PRONOUNS = new Set(["ka", "ko", "mo"]);
+const PARTICLE_RANK = {
+  na: 1, pa: 1,
+  lang: 2, lamang: 2, din: 2, rin: 2, man: 2,
+  daw: 3, raw: 3, nga: 3, pala: 3, yata: 3, muna: 3, naman: 3, kasi: 3, sana: 3,
+  po: 4, ho: 4,
+  ba: 5,
+};
+
+/** din/rin and daw/raw: the r-form after a vowel (and w/y), the d-form after a consonant */
+export function dAlternate(word, previous) {
+  const vowelFinal = /[aeiouwy]$/i.test(previous);
+  if (word === "din" || word === "rin") return vowelFinal ? "rin" : "din";
+  if (word === "daw" || word === "raw") return vowelFinal ? "raw" : "daw";
+  return word;
+}
+
+/**
+ * Order a pronoun and particles as the clitic cluster after the first word.
+ * `previous` is the word the cluster attaches to, for din/rin and daw/raw.
+ * `pronoun` may be null (no pronoun in the cluster).
+ */
+export function enclitics(pronoun, particles = [], previous = "") {
+  const ranked = [...particles].sort((a, b) => (PARTICLE_RANK[a] ?? 3) - (PARTICLE_RANK[b] ?? 3));
+  const order = pronoun == null ? ranked : MONO_PRONOUNS.has(pronoun) ? [pronoun, ...ranked] : [...ranked, pronoun];
+  const out = [];
+  let prev = previous;
+  for (const word of order) {
+    const surface = dAlternate(word, prev);
+    out.push(surface);
+    prev = surface;
+  }
+  return out;
+}

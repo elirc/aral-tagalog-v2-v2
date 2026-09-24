@@ -68,7 +68,7 @@ lessons:
           - if
           - always
       - type: choice
-        prompt: Which one means "If they won't get a scale, they will choose a scale."?
+        prompt: Which one means "If they do not get a scale, they will choose a scale."?
         answer: Kung hindi sila kukuha ng timbangan, pipili sila ng timbangan.
         distractors:
           - Kapag hindi sila kukuha ng timbangan, pipili sila ng timbangan.
@@ -128,7 +128,7 @@ lessons:
           - Dahil
       - type: translate
         prompt_tl: Kung hindi sila susulat ng listahan, maglilinis sila ng bayong.
-        answer_en: If they won't write a list, they will clean a woven basket.
+        answer_en: If they do not write a list, they will clean a woven basket.
         extra_words:
           - here
           - whenever
@@ -195,7 +195,7 @@ lessons:
         audio_text: gagawa
       - type: fill_blank
         sentence: ___ hindi siya kakanta, gagawa siya ng listahan.
-        translation: If he won't sing, he will make a list.
+        translation: If he does not sing, he will make a list.
         answer: Kung
         options:
           - Kung
@@ -270,7 +270,7 @@ lessons:
           - will
       - type: fill_blank
         sentence: ___ hindi ako tatakbo, maglilinis ako ng sako.
-        translation: If I won't run, I will clean a sack.
+        translation: If I do not run, I will clean a sack.
         answer: Kung
         options:
           - Kung
@@ -292,7 +292,7 @@ lessons:
           - again
           - slowly
       - type: translate
-        prompt_en: If they won't get a scale, they will choose a scale.
+        prompt_en: If they do not get a scale, they will choose a scale.
         answer_tl: Kung hindi sila kukuha ng timbangan, pipili sila ng timbangan.
         extra_words:
           - ako

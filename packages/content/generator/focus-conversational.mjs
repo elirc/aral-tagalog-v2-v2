@@ -3,7 +3,13 @@
  * focus, and the connectives that let two clauses share one sentence.
  */
 
-import { atThe, bare, enNP, enSentence, ligate, modify, tlSentence, vf } from "./grammar.mjs";
+import { atThe, bare, enNP, enSentence, enclitics, ligate, modify, tlSentence, vf } from "./grammar.mjs";
+import { VERB_SETS, adjectiveRoot } from "./lexicon.mjs";
+
+/** ["ka", "ba"] -> ["ka", "bang"]: the linker attaches to the last clitic */
+function linkLast(words) {
+  return [...words.slice(0, -1), ligate(words[words.length - 1])];
+}
 import {
   S,
   options,
@@ -18,6 +24,7 @@ import {
   wantsToVerb,
   joinClauses,
   lower1,
+  enPlace,
 } from "./makers.mjs";
 
 export const CONVERSATIONAL_FOCUSES = [
@@ -33,7 +40,7 @@ export const CONVERSATIONAL_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action();
+          const act = ctx.action({ exclude: VERB_SETS.notWanted });
           if (!act) return null;
           return wantsToVerb(rng, ctx, { pron: ctx.pron(), ...act });
         },
@@ -54,7 +61,7 @@ export const CONVERSATIONAL_FOCUSES = [
           const pron = ctx.pron();
           return S({
             tl: tlSentence(["kailangan", ligate(pron.ng), vf(act.verb, "inf"), act.obj ? `ng ${act.obj.tl}` : null, act.place ? `sa ${act.place.tl}` : null]),
-            en: enSentence([pron.en, pron.third ? "needs to" : "need to", act.verb.en.base, act.obj ? enNP(act.obj) : null, act.place ? atThe(act.place) : null]),
+            en: enSentence([pron.en, pron.third ? "needs to" : "need to", act.verb.en.base, act.obj ? enNP(act.obj) : null, act.place ? enPlace(act.verb, act.place) : null]),
             key: { word: "kailangan", options: ["kailangan", "gusto", "ayaw"] },
             gloss: [{ tl: "kailangan", en: "need" }, ...(act.obj ? [{ tl: act.obj.tl, en: act.obj.en }] : [])],
           });
@@ -63,7 +70,7 @@ export const CONVERSATIONAL_FOCUSES = [
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action();
+          const act = ctx.action({ verbs: VERB_SETS.skill });
           if (!act) return null;
           const pron = ctx.pron();
           return S({
@@ -76,7 +83,7 @@ export const CONVERSATIONAL_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const act = ctx.action();
+      const act = ctx.action({ exclude: VERB_SETS.notWanted });
       if (!act) return null;
       return {
         q: S({
@@ -99,8 +106,8 @@ export const CONVERSATIONAL_FOCUSES = [
       "Marunong akong magluto.",
     lessonTitles: ["Kaya ko", "Marunong ako", "Puwede ba?", "Can and may"],
     makers: [
-      { needs: [], make: (rng, ctx) => { const a = ctx.action(); return a && ability(rng, ctx, { pron: ctx.pron(), ...a, mode: "kaya" }); } },
-      { needs: [], make: (rng, ctx) => { const a = ctx.action(); return a && ability(rng, ctx, { pron: ctx.pron(), ...a, mode: "marunong" }); } },
+      { needs: [], make: (rng, ctx) => { const a = ctx.action({ verbs: VERB_SETS.ability }); return a && ability(rng, ctx, { pron: ctx.pron(), ...a, mode: "kaya" }); } },
+      { needs: [], make: (rng, ctx) => { const a = ctx.action({ verbs: VERB_SETS.skill }); return a && ability(rng, ctx, { pron: ctx.pron(), ...a, mode: "marunong" }); } },
       {
         needs: [],
         make: (rng, ctx) => {
@@ -108,10 +115,11 @@ export const CONVERSATIONAL_FOCUSES = [
           if (!act) return null;
           const pron = ctx.pron();
           return S({
-            tl: tlSentence(["puwede", "ba", ligate(pron.ang), vf(act.verb, "inf"), act.obj ? `ng ${act.obj.tl}` : null], { q: true }),
-            en: enSentence(["may", pron.en, act.verb.en.base, act.obj ? enNP(act.obj) : null], { q: true }),
+            // Puwede ka bang…? / Puwede ba akong…? — ka precedes ba, and the linker lands on the last clitic
+            tl: tlSentence(["puwede", ...linkLast(enclitics(pron.ang, ["ba"])), vf(act.verb, "inf"), act.obj ? `ng ${act.obj.tl}` : null], { q: true }),
+            en: enSentence([pron.id === "ako" || pron.id === "kami" ? "may" : "can", pron.en, act.verb.en.base, act.obj ? enNP(act.obj) : null], { q: true }),
             q: true,
-            accept: [enSentence(["can", pron.en, act.verb.en.base, act.obj ? enNP(act.obj) : null], { q: true })],
+            accept: [enSentence([pron.id === "ako" || pron.id === "kami" ? "can" : "may", pron.en, act.verb.en.base, act.obj ? enNP(act.obj) : null], { q: true })],
             key: { word: "puwede", options: ["puwede", "kaya", "marunong"] },
             gloss: [{ tl: "puwede ba", en: "may I / is it allowed" }],
           });
@@ -134,7 +142,7 @@ export const CONVERSATIONAL_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const act = ctx.action();
+      const act = ctx.action({ verbs: VERB_SETS.skill });
       if (!act) return null;
       return {
         q: S({
@@ -157,13 +165,13 @@ export const CONVERSATIONAL_FOCUSES = [
       "kang kumain. Add po to soften it.",
     lessonTitles: ["Do it", "Huwag!", "Polite orders", "Instructions"],
     makers: [
-      { needs: [], make: (rng, ctx) => { const a = ctx.action(); return a && command(rng, ctx, { ...a }); } },
-      { needs: [], make: (rng, ctx) => { const a = ctx.action(); return a && command(rng, ctx, { ...a, negate: true }); } },
-      { needs: [], make: (rng, ctx) => { const a = ctx.action({ wantPlace: true }); return a && command(rng, ctx, { ...a, polite: true }); } },
+      { needs: [], make: (rng, ctx) => { const a = ctx.action({ exclude: VERB_SETS.notCommanded }); return a && command(rng, ctx, { ...a }); } },
+      { needs: [], make: (rng, ctx) => { const a = ctx.action({ exclude: VERB_SETS.notForbidden }); return a && command(rng, ctx, { ...a, negate: true }); } },
+      { needs: [], make: (rng, ctx) => { const a = ctx.action({ wantPlace: true, exclude: VERB_SETS.notCommanded }); return a && command(rng, ctx, { ...a, polite: true }); } },
       {
         needs: [],
         make: (rng, ctx) => {
-          const act = ctx.action();
+          const act = ctx.action({ exclude: VERB_SETS.notCommanded });
           if (!act) return null;
           return S({
             tl: tlSentence(["tayo", "na", ",", vf(act.verb, "inf"), "na", "tayo"]),
@@ -176,7 +184,7 @@ export const CONVERSATIONAL_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const act = ctx.action();
+      const act = ctx.action({ exclude: VERB_SETS.notCommanded });
       if (!act) return null;
       return {
         q: command(rng, ctx, { ...act, polite: true }),
@@ -203,7 +211,7 @@ export const CONVERSATIONAL_FOCUSES = [
         make: (rng, ctx) => {
           const [a, b] = ctx.comparisonPair();
           if (!a || !b) return null;
-          const adj = ctx.adj(a, b);
+          const adj = ctx.adj(a, b, { compare: true });
           return adj && comparison(rng, ctx, { adj, a, b });
         },
       },
@@ -212,7 +220,7 @@ export const CONVERSATIONAL_FOCUSES = [
         make: (rng, ctx) => {
           const a = ctx.pick(["thing", "food", "drink", "animal", "place", "person"]);
           if (!a) return null;
-          const adj = ctx.adj(a);
+          const adj = ctx.adj(a, a, { compare: true });
           return adj && comparison(rng, ctx, { adj, a, b: a, mode: "pinaka" });
         },
       },
@@ -221,7 +229,7 @@ export const CONVERSATIONAL_FOCUSES = [
         make: (rng, ctx) => {
           const [a, b] = ctx.comparisonPair();
           if (!a || !b) return null;
-          const adj = ctx.adj(a, b);
+          const adj = ctx.adj(a, b, { compare: true });
           return adj && comparison(rng, ctx, { adj, a, b, mode: "kasing" });
         },
       },
@@ -230,7 +238,7 @@ export const CONVERSATIONAL_FOCUSES = [
         make: (rng, ctx) => {
           const [a, b] = ctx.comparisonPair();
           if (!a || !b) return null;
-          const adj = ctx.adj(a, b);
+          const adj = ctx.adj(a, b, { compare: true });
           if (!adj) return null;
           return S({
             tl: tlSentence(["mas", adj.tl, "ang", a.tl, "kaysa", "sa", b.tl, ",", "sa", "tingin", "ko"]),
@@ -244,7 +252,7 @@ export const CONVERSATIONAL_FOCUSES = [
     qa: (rng, ctx) => {
       const [a, b] = ctx.comparisonPair();
       if (!a || !b) return null;
-      const adj = ctx.adj(a, b);
+      const adj = ctx.adj(a, b, { compare: true });
       if (!adj) return null;
       return {
         q: S({
@@ -416,7 +424,7 @@ export const CONVERSATIONAL_FOCUSES = [
           const pron = ctx.pron();
           return S({
             tl: tlSentence(["balak", ligate(pron.ng), vf(act.verb, "inf"), act.obj ? `ng ${act.obj.tl}` : null, act.place ? `sa ${act.place.tl}` : null]),
-            en: enSentence([pron.en, pron.third ? "plans to" : "plan to", act.verb.en.base, act.obj ? enNP(act.obj) : null, act.place ? atThe(act.place) : null]),
+            en: enSentence([pron.en, pron.third ? "plans to" : "plan to", act.verb.en.base, act.obj ? enNP(act.obj) : null, act.place ? enPlace(act.verb, act.place) : null]),
             key: { word: "balak", options: ["balak", "gusto", "ayaw"] },
             gloss: [{ tl: "balak", en: "plan to" }],
           });
@@ -569,7 +577,7 @@ export const CONVERSATIONAL_FOCUSES = [
       {
         needs: ["person"],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]);
+          const person = ctx.pick(["person"], { individual: true });
           if (!person) return null;
           const adj = ctx.adj("person");
           const name = ctx.name();
@@ -590,9 +598,9 @@ export const CONVERSATIONAL_FOCUSES = [
           const adj = ctx.adj(noun);
           if (!adj) return null;
           return S({
-            tl: tlSentence(["sobrang", adj.tl, "ng", noun.tl]),
+            tl: tlSentence(["sobrang", adj.tl, "ang", noun.tl]),
             en: enSentence(["the", noun.en, "is extremely", adj.en]),
-            key: { word: "sobrang", options: ["sobrang", "medyo", "hindi"] },
+            key: { word: "sobrang", options: ["sobrang", "medyo", "hindi"], hint: "Extremely: a word that links straight onto the adjective." },
             gloss: [{ tl: "sobrang", en: "extremely" }, { tl: adj.tl, en: adj.en }],
           });
         },
@@ -603,8 +611,8 @@ export const CONVERSATIONAL_FOCUSES = [
           const noun = ctx.pick(["thing", "food", "drink", "place", "animal", "person"]);
           if (!noun) return null;
           const adj = ctx.adj(noun);
-          if (!adj) return null;
-          const root = adj.tl.replace(/^ma/, "");
+          if (!adj || adj.exclaim === false) return null;
+          const root = adjectiveRoot(adj);
           return S({
             tl: tlSentence(["ang", root, "ng", noun.tl], { bang: true }),
             en: enSentence(["how", adj.en, "the", noun.en, "is"], { bang: true }),
@@ -642,7 +650,7 @@ export const CONVERSATIONAL_FOCUSES = [
           key: { word: "kumusta", options: ["kumusta", "kanino", "ilan"] },
         }),
         a: S({
-          tl: tlSentence(["sobrang", adj.tl, "ng", noun.tl]),
+          tl: tlSentence(["sobrang", adj.tl, "ang", noun.tl]),
           en: enSentence(["the", noun.en, "is extremely", adj.en]),
           key: { word: "sobrang", options: ["sobrang", "medyo", "hindi"] },
         }),

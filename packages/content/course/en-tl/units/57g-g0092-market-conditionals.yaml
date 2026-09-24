@@ -62,7 +62,7 @@ lessons:
           - gumagawa
       - type: translate
         prompt_tl: Kung hindi ka maglilinis ng supot, maglilinis ka ng sako.
-        answer_en: If you won't clean a plastic bag, you will clean a sack.
+        answer_en: If you do not clean a plastic bag, you will clean a sack.
         extra_words:
           - looking
           - very
@@ -126,7 +126,7 @@ lessons:
           - Dahil
       - type: translate
         prompt_tl: Kung hindi kami kukuha ng sako, maglilinis kami ng supot.
-        answer_en: If we won't get a sack, we will clean a plastic bag.
+        answer_en: If we do not get a sack, we will clean a plastic bag.
         extra_words:
           - other
           - slowly
@@ -191,7 +191,7 @@ lessons:
         audio_text: kapag
       - type: fill_blank
         sentence: ___ hindi siya pipili ng bayong, ngingiti siya sa palengke.
-        translation: If he won't choose a woven basket, he will smile at the market.
+        translation: If he does not choose a woven basket, he will smile at the market.
         answer: Kung
         options:
           - Kung
@@ -216,7 +216,7 @@ lessons:
           - doon
           - dito
       - type: choice
-        prompt: Which one means "If you won't clean a woven basket, you will climb."?
+        prompt: Which one means "If you do not clean a woven basket, you will climb."?
         answer: Kung hindi ka maglilinis ng bayong, aakyat ka.
         distractors:
           - Kapag hindi ka maglilinis ng bayong, aakyat ka.
@@ -282,9 +282,9 @@ lessons:
           - magwawalis
       - type: translate
         prompt_tl: Kung hindi siya bibili ng listahan, magtatapon siya ng supot.
-        answer_en: If he won't buy a list, he will throw away a plastic bag.
+        answer_en: If he does not buy a list, he will throw away a plastic bag.
         accept:
-          - If she won't buy a list, she will throw away a plastic bag.
+          - If she does not buy a list, she will throw away a plastic bag.
         extra_words:
           - never
           - looking

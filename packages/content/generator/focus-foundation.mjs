@@ -4,10 +4,16 @@
  * and lean on the theme's own nouns.
  */
 
-import { atThe, enNP, ligate, tlSentence, enSentence, modify } from "./grammar.mjs";
+import { atThe, enNP, ligate, plural, tlSentence, enSentence, modify } from "./grammar.mjs";
 import { S, options, adjPredicate, possession, located, wants } from "./makers.mjs";
 
 const THING_CATS = ["thing", "food", "drink", "animal", "person", "place"];
+/** "one apple" / "five apples" — never "one an apple" */
+function countNP(num, noun) {
+  return `${num.en} ${num.value > 1 ? plural(noun) : noun.en}`;
+}
+/** what a price question can be about (L11) */
+const PRICED = ["thing", "food", "drink"];
 
 export const FOUNDATION_FOCUSES = [
   {
@@ -58,7 +64,7 @@ export const FOUNDATION_FOCUSES = [
             tl: tlSentence(["hindi", noun.tl, "ito"]),
             en: enSentence(["this is not", enNP(noun)]),
             accept: [enSentence(["this isn't", enNP(noun)])],
-            key: { word: "hindi", options: ["hindi", "ito", "oo"] },
+            key: { word: "hindi", options: ["hindi", "wala", "huwag"], hint: "Saying what something is not uses a different negator from there is none or do not." },
             gloss: [{ tl: "hindi", en: "not" }, { tl: noun.tl, en: noun.en }],
           });
         },
@@ -71,7 +77,7 @@ export const FOUNDATION_FOCUSES = [
           return S({
             tl: tlSentence(["ito", "ay", noun.tl]),
             en: enSentence(["this is", enNP(noun)]),
-            key: { word: "ay", options: ["ay", "ang", "ng"] },
+            key: { word: "ay", options: ["ay", "ng", "ni"], hint: "When the subject comes first, a small linking word joins it to what it is." },
             gloss: [{ tl: "ito ay", en: "this is" }],
           });
         },
@@ -103,7 +109,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal"]);
+          const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
           if (!noun) return null;
           return possession(rng, ctx, { noun, pron: ctx.pron() });
         },
@@ -111,7 +117,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal"]);
+          const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
           if (!noun) return null;
           return possession(rng, ctx, { noun, pron: ctx.pron(), negate: true });
         },
@@ -119,7 +125,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal"]);
+          const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
           if (!noun) return null;
           const name = ctx.name();
           return S({
@@ -133,7 +139,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal"]);
+          const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
           const pron = ctx.pron();
           if (!noun) return null;
           return S({
@@ -146,7 +152,7 @@ export const FOUNDATION_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const noun = ctx.pick(["thing", "food", "drink", "animal"]);
+      const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
       if (!noun) return null;
       return {
         q: S({
@@ -192,7 +198,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal", "place"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal", "place"]);
+          const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
           if (!noun) return null;
           const adj = ctx.adj(noun);
           const pron = ctx.pron();
@@ -208,7 +214,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: THING_CATS,
         make: (rng, ctx) => {
-          const noun = ctx.pick(THING_CATS);
+          const noun = ctx.pick(THING_CATS, { possessed: true });
           if (!noun) return null;
           const adj = ctx.adj(noun);
           const pron = ctx.pron();
@@ -251,28 +257,29 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal", "person"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal", "person"], { countable: true });
+          const noun = ctx.pick(["thing", "food", "drink", "animal", "person"], { countable: true, possessed: true });
           if (!noun) return null;
           const num = ctx.number();
           const pron = ctx.pron();
           return S({
             tl: tlSentence(["may", ligate(num.tl), noun.tl, pron.ang]),
-            en: enSentence([pron.en, pron.third ? "has" : "have", num.en, enNP(noun, { plural: num.value > 1 })]),
+            en: enSentence([pron.en, pron.third ? "has" : "have", countNP(num, noun)]),
             key: { word: ligate(num.tl).split(" ")[0], options: options(ligate(num.tl).split(" ")[0], ctx.numberPool().map((x) => ligate(x.tl).split(" ")[0])) },
             gloss: [{ tl: num.tl, en: num.en }, { tl: noun.tl, en: noun.en }],
           });
         },
       },
       {
-        needs: ["thing", "food", "drink", "animal", "person"],
+        needs: ["thing", "food", "animal"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal", "person"], { countable: true });
+          const noun = ctx.pick(["thing", "food", "animal"], { countable: true, tangible: true });
           if (!noun) return null;
           const num = ctx.number();
+          const place = ctx.place();
           return S({
-            tl: tlSentence([ligate(num.tl), noun.tl, "ang", "nasa", "mesa"]),
-            en: enSentence([num.en, enNP(noun, { plural: num.value > 1 }), num.value > 1 ? "are" : "is", "on the table"]),
-            key: { word: "nasa", options: ["nasa", "sa", "ang"] },
+            tl: tlSentence([ligate(num.tl), noun.tl, "ang", "nasa", place.tl]),
+            en: enSentence([countNP(num, noun), num.value > 1 ? "are" : "is", atThe(place)]),
+            key: { word: "nasa", options: ["nasa", "sa", "ang"], hint: "Where something is: one word fuses sa with the idea of being there." },
             gloss: [{ tl: num.tl, en: num.en }],
           });
         },
@@ -280,7 +287,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "drink", "animal"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "drink", "animal"]);
+          const noun = ctx.pick(["thing", "food", "drink", "animal"], { tangible: true });
           if (!noun) return null;
           const num = ctx.number({ big: true });
           return S({
@@ -305,7 +312,7 @@ export const FOUNDATION_FOCUSES = [
         }),
         a: S({
           tl: tlSentence([ligate(num.tl), noun.tl]),
-          en: enSentence([num.en, enNP(noun, { plural: num.value > 1 })]),
+          en: enSentence([countNP(num, noun)]),
           key: { word: ligate(num.tl).split(" ")[0], options: options(ligate(num.tl).split(" ")[0], ctx.numberPool().map((x) => ligate(x.tl).split(" ")[0])) },
         }),
       };
@@ -376,7 +383,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["food", "drink", "thing"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["food", "drink", "thing"]);
+          const noun = ctx.pick(["food", "drink", "thing"], { wanted: true });
           if (!noun) return null;
           return wants(rng, ctx, { noun, pron: ctx.pron() });
         },
@@ -384,7 +391,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["food", "drink", "thing"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["food", "drink", "thing"]);
+          const noun = ctx.pick(["food", "drink", "thing"], { wanted: true });
           if (!noun) return null;
           return wants(rng, ctx, { noun, pron: ctx.pron(), verbWord: "ayaw" });
         },
@@ -392,7 +399,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["food", "drink", "thing"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["food", "drink", "thing"]);
+          const noun = ctx.pick(["food", "drink", "thing"], { wanted: true });
           if (!noun) return null;
           const name = ctx.name();
           return S({
@@ -406,7 +413,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["food", "drink", "thing"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["food", "drink", "thing"]);
+          const noun = ctx.pick(["food", "drink", "thing"], { wanted: true });
           if (!noun) return null;
           return S({
             tl: tlSentence(["gusto", "mo", "ba", "ng", noun.tl], { q: true }),
@@ -419,7 +426,7 @@ export const FOUNDATION_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const noun = ctx.pick(["food", "drink", "thing"]);
+      const noun = ctx.pick(["food", "drink", "thing"], { wanted: true });
       if (!noun) return null;
       return {
         q: S({
@@ -488,7 +495,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["thing", "food", "animal", "person"],
         make: (rng, ctx) => {
-          const noun = ctx.pick(["thing", "food", "animal", "person"], { countable: true });
+          const noun = ctx.pick(["thing", "food", "animal", "person"], { countable: true, possessed: true });
           if (!noun) return null;
           const pron = ctx.pron();
           return S({
@@ -532,7 +539,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: THING_CATS,
         make: (rng, ctx) => {
-          const noun = ctx.pick(THING_CATS);
+          const noun = ctx.pick(THING_CATS, { possessed: true });
           if (!noun) return null;
           const pron = ctx.pron();
           return S({
@@ -546,7 +553,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: THING_CATS,
         make: (rng, ctx) => {
-          const noun = ctx.pick(THING_CATS);
+          const noun = ctx.pick(THING_CATS, { possessed: true });
           if (!noun) return null;
           const name = ctx.name();
           return S({
@@ -560,7 +567,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: THING_CATS,
         make: (rng, ctx) => {
-          const noun = ctx.pick(THING_CATS);
+          const noun = ctx.pick(THING_CATS, { possessed: true });
           if (!noun) return null;
           return S({
             tl: tlSentence(["ito", "ba", "ang", noun.tl, "mo"], { q: true }),
@@ -574,7 +581,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: THING_CATS,
         make: (rng, ctx) => {
-          const noun = ctx.pick(THING_CATS);
+          const noun = ctx.pick(THING_CATS, { possessed: true });
           if (!noun) return null;
           const adj = ctx.adj(noun);
           if (!adj) return null;
@@ -588,7 +595,7 @@ export const FOUNDATION_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const noun = ctx.pick(THING_CATS);
+      const noun = ctx.pick(["thing", "food", "drink", "animal"], { possessed: true });
       if (!noun) return null;
       return {
         q: S({
@@ -616,9 +623,9 @@ export const FOUNDATION_FOCUSES = [
     lessonTitles: ["Ano and sino", "Saan", "Magkano", "Ask anything"],
     makers: [
       {
-        needs: THING_CATS,
+        needs: PRICED,
         make: (rng, ctx) => {
-          const noun = ctx.pick(THING_CATS);
+          const noun = ctx.pick(PRICED, { tangible: true });
           if (!noun) return null;
           return S({
             tl: tlSentence(["magkano", "ang", noun.tl], { q: true }),
@@ -645,7 +652,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["person"],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]);
+          const person = ctx.pick(["person"], { individual: true });
           if (!person) return null;
           return S({
             tl: tlSentence(["sino", "ang", person.tl], { q: true }),
@@ -672,7 +679,7 @@ export const FOUNDATION_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const noun = ctx.pick(THING_CATS);
+      const noun = ctx.pick(PRICED, { tangible: true });
       if (!noun) return null;
       const num = ctx.number({ big: true });
       return {
@@ -703,7 +710,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["person"],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]);
+          const person = ctx.pick(["person"], { individual: true });
           if (!person) return null;
           const name = ctx.name();
           return S({
@@ -717,13 +724,14 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["person"],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]);
+          const person = ctx.pick(["person"], { individual: true });
           if (!person) return null;
           const name = ctx.name();
           return S({
             tl: tlSentence(["si", name, "ay", person.tl]),
             en: enSentence([name, "is", enNP(person)]),
-            key: { word: "ay", options: ["ay", "ang", "ng"] },
+            // "Si Ana ang guro" is right too, so ang cannot be a distractor (L21)
+            key: { word: "ay", options: ["ay", "ng", "ni"], hint: "Name first, then a small linking word, then what the person is — the formal order." },
             gloss: [{ tl: "ay", en: "is (formal)" }],
           });
         },
@@ -731,7 +739,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["person"],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]);
+          const person = ctx.pick(["person"], { individual: true });
           if (!person) return null;
           const adj = ctx.adj("person");
           if (!adj) return null;
@@ -746,7 +754,7 @@ export const FOUNDATION_FOCUSES = [
       {
         needs: ["person"],
         make: (rng, ctx) => {
-          const person = ctx.pick(["person"]);
+          const person = ctx.pick(["person"], { individual: true });
           if (!person) return null;
           const pron = ctx.pron();
           return S({
@@ -759,7 +767,7 @@ export const FOUNDATION_FOCUSES = [
       },
     ],
     qa: (rng, ctx) => {
-      const person = ctx.pick(["person"]);
+      const person = ctx.pick(["person"], { individual: true });
       if (!person) return null;
       const name = ctx.name();
       return {

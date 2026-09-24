@@ -69,7 +69,7 @@ lessons:
           - slowly
           - will
       - type: choice
-        prompt: Which one means "If you won't take a bath, you will get sick."?
+        prompt: Which one means "If you do not take a bath, you will get sick."?
         answer: Kung hindi ka maliligo, magkakasakit ka.
         distractors:
           - Kapag hindi ka maliligo, magkakasakit ka.
@@ -121,7 +121,7 @@ lessons:
           - nag-iisip
       - type: fill_blank
         sentence: ___ hindi ako matutulog, matutulog ako.
-        translation: If I won't sleep, I will sleep.
+        translation: If I do not sleep, I will sleep.
         answer: Kung
         options:
           - Kung
@@ -174,9 +174,9 @@ lessons:
             en: if not
       - type: translate
         prompt_tl: Kung hindi siya kakanta, magdarasal siya.
-        answer_en: If he won't sing, he will pray.
+        answer_en: If he does not sing, he will pray.
         accept:
-          - If she won't sing, she will pray.
+          - If she does not sing, she will pray.
         extra_words:
           - arriving
           - house
@@ -264,7 +264,7 @@ lessons:
             en: going home
       - type: translate
         prompt_tl: Kung hindi ako maliligo, maglalaba ako.
-        answer_en: If I won't take a bath, I will do the laundry.
+        answer_en: If I do not take a bath, I will do the laundry.
         extra_words:
           - little
           - walking
@@ -309,7 +309,7 @@ lessons:
           - Arriving
           - Thinking
       - type: choice
-        prompt: Which one means "If you won't laugh, you will run."?
+        prompt: Which one means "If you do not laugh, you will run."?
         answer: Kung hindi ka tatawa, tatakbo ka.
         distractors:
           - Kapag hindi ka tatawa, tatakbo ka.

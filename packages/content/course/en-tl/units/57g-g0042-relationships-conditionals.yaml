@@ -62,7 +62,7 @@ lessons:
           - magbabayad
       - type: translate
         prompt_tl: Kung hindi ako magsusukat ng singsing, aakyat ako.
-        answer_en: If I won't try on a ring, I will climb.
+        answer_en: If I do not try on a ring, I will climb.
         extra_words:
           - listening
           - sometimes
@@ -128,7 +128,7 @@ lessons:
           - Dahil
       - type: translate
         prompt_tl: Kung hindi ako magbibigay ng singsing, susulat ako ng sulat.
-        answer_en: If I won't give a ring, I will write a letter.
+        answer_en: If I do not give a ring, I will write a letter.
         extra_words:
           - please
           - today
@@ -195,7 +195,7 @@ lessons:
         audio_text: iiyak
       - type: fill_blank
         sentence: ___ hindi sila magbibihis, kukuha sila ng singsing.
-        translation: If they won't get dressed, they will get a ring.
+        translation: If they do not get dressed, they will get a ring.
         answer: Kung
         options:
           - Kung
@@ -220,7 +220,7 @@ lessons:
           - hindi
           - pumipili
       - type: choice
-        prompt: Which one means "If I won't study at the coffee shop, I will clean a ring."?
+        prompt: Which one means "If I do not study at the coffee shop, I will clean a ring."?
         answer: Kung hindi ako mag-aaral sa kapihan, maglilinis ako ng singsing.
         distractors:
           - Kapag hindi ako mag-aaral sa kapihan, maglilinis ako ng singsing.
@@ -286,7 +286,7 @@ lessons:
           - nakikinig
       - type: translate
         prompt_tl: Kung hindi sila magsasaya sa simbahan, maghahatid sila ng sulat.
-        answer_en: If they won't have fun at the church, they will deliver a letter.
+        answer_en: If they do not have fun at the church, they will deliver a letter.
         extra_words:
           - choosing
           - please

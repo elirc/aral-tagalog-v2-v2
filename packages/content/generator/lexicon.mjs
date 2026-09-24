@@ -23,7 +23,7 @@ export const NOUNS = [
   n("karne", "meat", "food", "food", { mass: true }),
   n("manok", "chicken", "food", "food", { mass: true }),
   n("baboy", "pork", "food", "food", { mass: true }),
-  n("baka", "beef", "food", "food", { mass: true }),
+  n("baka", "beef", "food", "food", { mass: true, homograph: true }),
   n("itlog", "egg", "food", "food"),
   n("adobo", "adobo", "food", "food", { mass: true }),
   n("sinigang", "sinigang", "food", "food", { mass: true }),
@@ -32,11 +32,11 @@ export const NOUNS = [
   n("sopas", "soup", "food", "food", { mass: true }),
   n("sabaw", "broth", "food", "food", { mass: true }),
   n("gulay", "vegetable", "food", "food"),
-  n("prutas", "fruit", "food", "food"),
+  n("prutas", "fruit", "food", "food", { mass: true }),
   n("keso", "cheese", "food", "food", { mass: true }),
-  n("asukal", "sugar", "food", "food", { mass: true }),
-  n("asin", "salt", "food", "food", { mass: true }),
-  n("mantika", "cooking oil", "food", "food", { mass: true }),
+  n("asukal", "sugar", "food", "food", { mass: true, ingredient: true }),
+  n("asin", "salt", "food", "food", { mass: true, ingredient: true }),
+  n("mantika", "cooking oil", "food", "food", { mass: true, ingredient: true }),
   n("sorbetes", "ice cream", "food", "food", { mass: true }),
   n("meryenda", "snack", "food", "food"),
 
@@ -46,8 +46,8 @@ export const NOUNS = [
   n("tuyo", "dried fish", "breakfast", "food", { mass: true }),
   n("tapa", "cured beef", "breakfast", "food", { mass: true }),
   n("longganisa", "sausage", "breakfast", "food"),
-  n("mantikilya", "butter", "breakfast", "food", { mass: true }),
-  n("palaman", "spread", "breakfast", "food", { mass: true }),
+  n("mantikilya", "butter", "breakfast", "food", { mass: true, ingredient: true }),
+  n("palaman", "spread", "breakfast", "food", { mass: true, ingredient: true }),
   n("champorado", "chocolate rice porridge", "breakfast", "food", { mass: true }),
   n("almusal", "breakfast", "breakfast", "food", { mass: true }),
   n("hapunan", "dinner", "breakfast", "food", { mass: true }),
@@ -73,7 +73,7 @@ export const NOUNS = [
   // ---- vegetables ----
   n("kamatis", "tomato", "vegetables", "food", { pl: "tomatoes" }),
   n("sibuyas", "onion", "vegetables", "food"),
-  n("bawang", "garlic", "vegetables", "food", { mass: true }),
+  n("bawang", "garlic", "vegetables", "food", { mass: true, ingredient: true }),
   n("talong", "eggplant", "vegetables", "food"),
   n("kalabasa", "squash", "vegetables", "food", { pl: "squashes" }),
   n("repolyo", "cabbage", "vegetables", "food"),
@@ -82,7 +82,7 @@ export const NOUNS = [
   n("ampalaya", "bitter gourd", "vegetables", "food"),
   n("sitaw", "string bean", "vegetables", "food"),
   n("malunggay", "moringa", "vegetables", "food", { mass: true }),
-  n("luya", "ginger", "vegetables", "food", { mass: true }),
+  n("luya", "ginger", "vegetables", "food", { mass: true, ingredient: true }),
   n("mais", "corn", "vegetables", "food", { mass: true }),
   n("kangkong", "water spinach", "vegetables", "food", { mass: true }),
 
@@ -109,7 +109,7 @@ export const NOUNS = [
   n("supot", "plastic bag", "market", "thing"),
   n("bayong", "woven basket", "market", "thing"),
   n("listahan", "list", "market", "thing"),
-  n("kilo", "kilo", "market", "thing"),
+  n("kilo", "kilo", "market", "abstract"),
   n("sako", "sack", "market", "thing"),
   n("puwesto", "stall", "market", "place"),
   n("suki", "regular customer", "market", "person"),
@@ -147,7 +147,7 @@ export const NOUNS = [
   n("kuwarto", "room", "home", "place"),
   n("sala", "living room", "home", "place"),
   n("banyo", "bathroom", "home", "place"),
-  n("hagdan", "stairs", "home", "thing", { pl: "stairs" , noObj: true }),
+  n("hagdan", "staircase", "home", "thing", { noObj: true }),
   n("pinto", "door", "home", "thing"),
   n("bintana", "window", "home", "thing"),
   n("bubong", "roof", "home", "thing", { noObj: true }),
@@ -171,8 +171,8 @@ export const NOUNS = [
   n("alpombra", "rug", "furniture", "thing"),
 
   // ---- clothes ----
-  n("damit", "shirt", "clothes", "thing"),
-  n("pantalon", "pants", "clothes", "thing", { pl: "pants" }),
+  n("damit", "clothing", "clothes", "thing", { mass: true }),
+  n("pantalon", "pair of pants", "clothes", "thing", { pl: "pairs of pants" }),
   n("sapatos", "shoe", "clothes", "thing"),
   n("tsinelas", "slipper", "clothes", "thing"),
   n("medyas", "sock", "clothes", "thing"),
@@ -216,7 +216,7 @@ export const NOUNS = [
   n("nars", "nurse", "health", "person"),
   n("klinika", "clinic", "health", "place"),
   n("bitamina", "vitamin", "health", "thing"),
-  n("resepta", "prescription", "health", "thing"),
+  n("reseta", "prescription", "health", "thing"),
 
   // ---- family ----
   n("nanay", "mother", "family", "person", { pl: "mothers" }),
@@ -229,7 +229,7 @@ export const NOUNS = [
   n("tito", "uncle", "family", "person"),
   n("pinsan", "cousin", "family", "person"),
   n("asawa", "spouse", "family", "person"),
-  n("pamilya", "family", "family", "person", { pl: "families" }),
+  n("pamilya", "family", "family", "person", { pl: "families", collective: true }),
   n("apo", "grandchild", "family", "person", { pl: "grandchildren" }),
 
   // ---- people ----
@@ -282,7 +282,7 @@ export const NOUNS = [
   n("opisina", "office", "work", "place"),
   n("trabaho", "job", "work", "abstract"),
   n("kompyuter", "computer", "work", "thing"),
-  n("papeles", "papers", "work", "thing", { pl: "papers" }),
+  n("papeles", "paperwork", "work", "thing", { mass: true }),
   n("pulong", "meeting", "work", "abstract"),
   n("amo", "boss", "work", "person", { pl: "bosses" }),
   n("sahod", "salary", "work", "abstract", { pl: "salaries" }),
@@ -307,17 +307,17 @@ export const NOUNS = [
   n("baterya", "battery", "technology", "thing", { pl: "batteries" }),
 
   // ---- transport ----
-  n("bus", "bus", "transport", "thing", { pl: "buses" }),
-  n("dyip", "jeepney", "transport", "thing"),
-  n("traysikel", "tricycle", "transport", "thing"),
-  n("kotse", "car", "transport", "thing"),
-  n("motorsiklo", "motorcycle", "transport", "thing"),
-  n("bangka", "boat", "transport", "thing"),
-  n("eroplano", "airplane", "transport", "thing"),
-  n("tren", "train", "transport", "thing"),
-  n("bisikleta", "bicycle", "transport", "thing"),
-  n("taksi", "taxi", "transport", "thing"),
-  n("barko", "ship", "transport", "thing"),
+  n("bus", "bus", "transport", "thing", { pl: "buses", ride: true }),
+  n("dyip", "jeepney", "transport", "thing", { ride: true }),
+  n("traysikel", "tricycle", "transport", "thing", { ride: true }),
+  n("kotse", "car", "transport", "thing", { ride: true }),
+  n("motorsiklo", "motorcycle", "transport", "thing", { ride: true }),
+  n("bangka", "boat", "transport", "thing", { ride: true }),
+  n("eroplano", "airplane", "transport", "thing", { ride: true }),
+  n("tren", "train", "transport", "thing", { ride: true }),
+  n("bisikleta", "bicycle", "transport", "thing", { ride: true }),
+  n("taksi", "taxi", "transport", "thing", { ride: true }),
+  n("barko", "ship", "transport", "thing", { ride: true }),
   n("gulong", "tire", "transport", "thing"),
 
   // ---- travel ----
@@ -424,7 +424,7 @@ export const NOUNS = [
   n("basketbol", "basketball", "sports", "abstract", { mass: true }),
   n("bola", "ball", "sports", "thing"),
   n("laro", "game", "sports", "abstract"),
-  n("koponan", "team", "sports", "person"),
+  n("koponan", "team", "sports", "person", { collective: true }),
   n("manlalaro", "player", "sports", "person"),
   n("takbuhan", "race", "sports", "abstract"),
   n("kampeon", "champion", "sports", "person"),
@@ -451,7 +451,7 @@ export const NOUNS = [
   // ---- music ----
   n("musika", "music", "music", "abstract", { mass: true }),
   n("tugtog", "tune", "music", "thing", { noObj: true }),
-  n("banda", "band", "music", "person"),
+  n("banda", "band", "music", "person", { collective: true }),
   n("mikropono", "microphone", "music", "thing"),
   n("tambol", "drum", "music", "thing"),
   n("boses", "voice", "music", "abstract", { pl: "voices" }),
@@ -460,7 +460,7 @@ export const NOUNS = [
   n("piyano", "piano", "music", "thing"),
   n("plawta", "flute", "music", "thing"),
   n("himig", "melody", "music", "thing", { pl: "melodies", noObj: true }),
-  n("koro", "choir", "music", "person"),
+  n("koro", "choir", "music", "person", { collective: true }),
 
   // ---- money ----
   n("pera", "money", "money", "thing", { mass: true }),
@@ -471,7 +471,7 @@ export const NOUNS = [
   n("utang", "debt", "money", "abstract"),
   n("sukli", "change", "money", "thing", { mass: true }),
   n("bayad", "payment", "money", "abstract"),
-  n("ipon", "savings", "money", "abstract", { pl: "savings" }),
+  n("ipon", "savings", "money", "abstract", { mass: true }),
   n("gastos", "expense", "money", "abstract"),
   n("kita", "income", "money", "abstract", { mass: true }),
   n("buwis", "tax", "money", "abstract", { pl: "taxes" }),
@@ -541,24 +541,23 @@ export const NOUNS = [
   n("boses", "voice", "phone", "abstract", { pl: "voices" }),
   n("miskol", "missed call", "phone", "abstract"),
   n("text", "text", "phone", "thing"),
-  n("kausap", "person on the line", "phone", "person"),
+  n("kausap", "person on the line", "phone", "person", { collective: true }),
   n("ringtone", "ringtone", "phone", "thing"),
   n("headset", "headset", "phone", "thing"),
   n("tono", "tone", "phone", "abstract"),
 
   // ---- chores ----
-  n("labada", "laundry", "chores", "thing", { mass: true }),
+  n("labada", "laundry", "chores", "thing", { mass: true, unwanted: true }),
   n("plantsa", "iron", "chores", "thing"),
   n("walis", "broom", "chores", "thing"),
-  n("basura", "trash", "chores", "thing", { mass: true }),
+  n("basura", "trash", "chores", "thing", { mass: true, unwanted: true }),
   n("sabon", "soap", "chores", "thing", { mass: true }),
   n("pinggan", "dish", "chores", "thing", { pl: "dishes" }),
   n("timba", "pail", "chores", "thing"),
   n("basahan", "rag", "chores", "thing"),
-  n("alikabok", "dust", "chores", "thing", { mass: true }),
-  n("gamit", "belongings", "chores", "thing", { pl: "belongings" }),
+  n("alikabok", "dust", "chores", "thing", { mass: true, noObj: true }),
+  n("gamit", "belongings", "chores", "thing", { mass: true }),
   n("sampayan", "clothesline", "chores", "thing"),
-  n("almusalan", "dining area", "chores", "place"),
 
   // ---- faith ----
   n("misa", "mass", "faith", "abstract", { pl: "masses" }),
@@ -615,6 +614,38 @@ export const NOUNS = [
   n("parsela", "parcel", "services", "thing"),
   n("kard", "card", "services", "thing"),
 ];
+
+
+// ------------------------------------------------ noun semantics, in one place
+
+/** animals nobody keeps: no "May pating ako", no "Dalawampung piso ang pating" */
+const WILD = ["ahas", "unggoy", "daga", "palaka", "butiki", "pating", "dolphin", "langgam", "lamok", "ipis", "gagamba",
+  "paruparo", "bubuyog", "tutubi", "langaw", "kuliglig", "uod", "alupihan", "anay", "buwaya", "agila", "tarsier"];
+/** people you cannot call "my …": ang pari ko, ang turista ko (L12) */
+const UNOWNED_PEOPLE = ["tao", "lalaki", "babae", "matanda", "binata", "dalaga", "dayuhan", "turista", "pulis", "sundalo",
+  "bumbero", "artista", "mang-aawit", "kampeon", "santo", "pari", "magsasaka", "mangingisda", "inhinyero", "kapitan",
+  "bantay", "tindera", "waiter", "alkalde", "konsehal", "pangulo", "senador", "kandidato", "botante", "opisyal",
+  "konduktor", "pasahero", "kahera", "guwardiya", "tsuper"];
+/** places someone can call "my …": ang bahay ko, ang opisina ko — not ang palengke ko */
+const OWNED_PLACES = ["bahay", "kuwarto", "sala", "kusina", "banyo", "hardin", "bakuran", "opisina", "paaralan", "silid-aralan",
+  "tindahan", "puwesto", "bukid", "kamalig", "probinsya", "bayan", "lungsod", "barangay", "sari-sari store"];
+/** people you have one of (or two): no "May limang tatay ako" */
+const ONE_OF = ["nanay", "tatay", "asawa", "lolo", "lola", "nobyo", "nobya", "amo", "panganay", "alkalde", "pangulo", "kapitan"];
+for (const noun of NOUNS) {
+  if (WILD.includes(noun.tl)) noun.wild = true;
+  if (ONE_OF.includes(noun.tl)) noun.unique = true;
+  if (noun.cat === "person" && UNOWNED_PEOPLE.includes(noun.tl)) noun.unowned = true;
+  if (noun.cat === "place" && OWNED_PLACES.includes(noun.tl)) noun.owned = true;
+}
+
+/** can this noun follow "ang … ko" / "may … ako"? */
+export function possessable(noun) {
+  if (noun.proper || noun.noObj || noun.collective) return false;
+  if (noun.cat === "animal") return !noun.wild;
+  if (noun.cat === "person") return !noun.unowned;
+  if (noun.cat === "place") return Boolean(noun.owned);
+  return noun.cat === "thing" || noun.cat === "food" || noun.cat === "drink";
+}
 
 /** every place-like noun, for "sa <place>" templates */
 export const PLACES = NOUNS.filter((x) => x.cat === "place");
@@ -785,6 +816,142 @@ export const VERBS = [
     { base: "try on", s: "tries on", ing: "trying on", past: "tried on" }, { obj: ["thing"] , objIds: ["damit","sapatos","bestida","palda","pantalon","sumbrero","tsinelas","medyas","dyaket","kamiseta","singsing","relo"] }),  v("ipon", { inf: "mag-ipon", comp: "nag-ipon", prog: "nag-iipon", cont: "mag-iipon", imp: "mag-ipon" },
     { base: "save up", s: "saves up", ing: "saving up", past: "saved up" }, { obj: ["thing"] , objIds: ["pera","barya","piso","sukli","ipon","gastos","buwis","kita"] }),];
 
+
+// ------------------------------------------------------- verb semantics (L14–L17)
+
+/**
+ * Where each verb can sensibly happen. "any" means every theme place; a list
+ * names the only places the verb takes (you sleep in a room or a hotel, not at
+ * the market); a verb missing here takes no place adjunct. The context
+ * intersects this with the unit's theme places, so a sentence only gets a
+ * place when the pairing is one a speaker would say (L16).
+ */
+const SHOPS = ["palengke", "tindahan", "puwesto", "panaderya", "mall", "sari-sari store", "botika", "karinderya"];
+const EATERIES = ["restawran", "karinderya", "kapihan", "panaderya", "handaan"];
+const ARRIVALS = [
+  "bahay", "opisina", "paaralan", "aklatan", "ospital", "klinika", "munisipyo", "bangko", "koreo", "terminal",
+  "estasyon", "paliparan", "hotel", "simbahan", "kapilya", "sinehan", "pulong", "plaza", "parke", "bayan",
+  "lungsod", "probinsya", "isla", "baybayin", "bukid", "barangay", "kanto", "handaan", "presinto",
+  ...SHOPS, "restawran", "kapihan",
+];
+export const VERB_PLACES = {
+  punta: "any",
+  balik: ARRIVALS,
+  dating: ARRIVALS,
+  bisita: ARRIVALS.filter((p) => !["terminal", "estasyon", "paliparan", "koreo", "bangko", "pulong", "kanto"].includes(p)),
+  uwi: ["probinsya"],
+  pasok: ["bahay", "kuwarto", "sala", "kusina", "banyo", "opisina", "paaralan", "silid-aralan", "aklatan", "ospital",
+    "klinika", "munisipyo", "bangko", "koreo", "simbahan", "kapilya", "sinehan", "mall", "tindahan", "botika",
+    "panaderya", "restawran", "karinderya", "kapihan", "hotel", "presinto"],
+  tulog: ["bahay", "kuwarto", "sala", "hotel", "probinsya"],
+  higa: ["kuwarto", "sala", "baybayin"],
+  ligo: ["banyo", "ilog"],
+  bihis: ["kuwarto", "banyo"],
+  laba: ["bahay", "bakuran", "ilog", "banyo"],
+  walis: ["bahay", "bakuran", "sala", "kusina", "kuwarto", "kalye", "plaza", "opisina", "silid-aralan", "simbahan", "kapilya"],
+  plantsa: ["bahay", "kuwarto", "sala"],
+  ayos: ["kuwarto", "sala", "bahay", "opisina", "kusina"],
+  takbo: ["parke", "plaza", "kalye", "baybayin", "bukid", "bundok", "basketbolan", "korte", "palaruan", "paaralan", "barangay"],
+  lakad: ["parke", "plaza", "kalye", "baybayin", "bukid", "bundok", "mall", "palengke", "bayan", "lungsod", "barangay", "eskinita", "tulay", "gubat"],
+  upo: ["sala", "simbahan", "kapilya", "parke", "plaza", "restawran", "kapihan", "karinderya", "baybayin", "silid-aralan", "terminal", "estasyon", "sinehan"],
+  tayo: ["kanto", "entablado", "plaza", "kalye", "terminal", "estasyon", "silid-aralan", "korte"],
+  kanta: ["entablado", "simbahan", "kapilya", "handaan", "plaza", "bahay", "sala", "banyo", "paaralan", "kapihan"],
+  sayaw: ["entablado", "plaza", "handaan", "bahay", "sala", "basketbolan", "paaralan", "parke", "korte"],
+  aral: ["paaralan", "silid-aralan", "aklatan", "bahay", "kuwarto", "lungsod", "probinsya", "kapihan", "sala"],
+  trabaho: ["opisina", "bukid", "palengke", "tindahan", "restawran", "hotel", "lungsod", "mall", "bangko", "ospital", "klinika",
+    "paaralan", "munisipyo", "terminal", "paliparan", "karinderya", "panaderya", "botika", "koreo", "bayan", "probinsya",
+    "kamalig", "puwesto", "kapihan", "sari-sari store", "presinto"],
+  laro: ["parke", "plaza", "bakuran", "palaruan", "basketbolan", "korte", "paaralan", "bahay", "sala", "kalye", "baybayin", "eskinita", "bukid"],
+  bayad: [...SHOPS, "restawran", "kapihan", "bangko", "munisipyo", "koreo", "ospital", "klinika", "hotel", "terminal", "estasyon", "paliparan", "resepsiyon"],
+  salita: ["entablado", "pulong", "simbahan", "plaza", "munisipyo", "paaralan", "silid-aralan"],
+  hintay: ["terminal", "estasyon", "paliparan", "kanto", "kalye", "bahay", "ospital", "klinika", "bangko", "munisipyo", "koreo", "plaza",
+    "parke", "simbahan", "restawran", "kapihan", "mall", "paaralan", "opisina", "botika", "resepsiyon", "sala", "presinto"],
+  tanong: ["munisipyo", "bangko", "koreo", "resepsiyon", "terminal", "estasyon", "paliparan", "hotel", "tindahan", "botika", "klinika",
+    "ospital", "opisina", "paaralan", "barangay", "aklatan", "presinto"],
+  tulong: ["kusina", "bukid", "simbahan", "kapilya", "palengke", "tindahan", "opisina", "ospital", "klinika", "paaralan", "handaan",
+    "bahay", "restawran", "karinderya", "barangay", "munisipyo", "puwesto"],
+  turo: ["paaralan", "silid-aralan", "probinsya", "lungsod", "bayan", "aklatan", "simbahan", "barangay"],
+  dasal: ["simbahan", "kapilya", "kapilyahan", "bahay", "kuwarto"],
+  langoy: ["dagat", "ilog", "talon", "lawa"],
+  sayang: ["handaan", "plaza", "parke", "baybayin", "mall", "probinsya", "isla", "dagat", "bayan"],
+  akyat: ["bundok", "bulkan"],
+  // transitive verbs: where the action on the object happens
+  kain: [...EATERIES, "bahay", "sala", "kusina", "hardin", "bakuran", "parke", "plaza", "baybayin", "probinsya", "isla", "mall",
+    "bayan", "paaralan", "opisina", "bukid", "hotel", "terminal", "paliparan"],
+  inom: [...EATERIES, "bahay", "sala", "kusina", "hardin", "bakuran", "parke", "plaza", "baybayin", "probinsya", "mall",
+    "opisina", "hotel", "tindahan", "kanto", "sari-sari store"],
+  bili: [...SHOPS, "restawran", "kapihan", "bayan", "lungsod", "terminal", "estasyon", "paliparan", "hotel", "probinsya", "isla", "plaza", "kanto"],
+  luto: ["kusina", "bahay", "karinderya", "restawran", "handaan", "bakuran", "bukid", "baybayin"],
+  basa: ["aklatan", "bahay", "kuwarto", "sala", "silid-aralan", "paaralan", "opisina", "parke", "kapihan", "simbahan", "kapilya", "terminal", "hardin"],
+  sulat: ["aklatan", "bahay", "kuwarto", "silid-aralan", "paaralan", "opisina", "kapihan", "sala"],
+  kuha: ["kusina", "tindahan", "bangko", "aklatan", "botika", "opisina", "bahay", "kuwarto", "palengke", "koreo", "munisipyo", "klinika"],
+  hanap: "any",
+  panood: ["sinehan", "bahay", "sala", "plaza", "korte", "basketbolan", "palaruan", "kapihan", "mall", "parke", "simbahan"],
+  gawa: ["kusina", "bahay", "opisina", "paaralan", "silid-aralan", "aklatan", "sala", "kuwarto"],
+  bukas: ["bahay", "kuwarto", "sala", "kusina", "opisina", "tindahan", "silid-aralan", "banyo"],
+  sara: ["bahay", "kuwarto", "sala", "kusina", "opisina", "tindahan", "silid-aralan", "banyo"],
+  hiram: ["aklatan", "opisina", "paaralan", "bangko", "barangay"],
+  hugas: ["kusina", "banyo", "ilog", "bahay"],
+  pili: [...SHOPS, "restawran", "kapihan"],
+  tanim: ["bukid", "hardin", "bakuran", "bundok", "probinsya"],
+  ani: ["bukid", "hardin", "bakuran", "probinsya"],
+  benta: [...SHOPS, "kanto", "kalye", "plaza", "terminal", "estasyon", "baybayin", "paaralan", "bayan"],
+  handa: ["kusina", "bahay", "opisina", "restawran", "karinderya", "sala", "handaan"],
+  sukat: ["tindahan", "mall", "kuwarto", "bahay", "palengke"],
+  ipon: ["bangko"],
+  linis: ["bahay", "kuwarto", "sala", "kusina", "banyo", "bakuran", "opisina", "paaralan", "silid-aralan", "simbahan", "kapilya",
+    "restawran", "tindahan", "klinika", "ospital", "kalye", "plaza", "hardin"],
+  dala: ["bahay", "opisina", "paaralan", "ospital", "klinika", "munisipyo", "koreo", "tindahan", "restawran", "hotel", "simbahan",
+    "bangko", "barangay", "terminal", "handaan", "probinsya", "presinto"],
+  hatid: ["bahay", "opisina", "paaralan", "ospital", "klinika", "munisipyo", "koreo", "tindahan", "restawran", "hotel", "simbahan",
+    "bangko", "barangay", "terminal", "karinderya", "panaderya", "palengke", "presinto"],
+};
+
+/** English that changes when a place is attached (L17): "went into the office", not "went in into" */
+const VERB_EXTRAS = {
+  pasok: { enLoc: { base: "go into", s: "goes into", ing: "going into", past: "went into" } },
+  // "Naghahanap ako ng lababo tuwing Lunes" is not a habit anyone has
+  hanap: { habit: false },
+  pili: { habit: false },
+  sukat: { habit: false },
+  sakit: { habit: false },
+  hiram: { habit: false },
+  // cook food that gets cooked, clean things that get cleaned (L15)
+  luto: {
+    objIds: ["kanin", "isda", "karne", "manok", "baboy", "baka", "itlog", "adobo", "sinigang", "pansit", "lugaw", "sopas", "sabaw",
+      "gulay", "sinangag", "tuyo", "tapa", "longganisa", "champorado", "almusal", "hapunan", "tanghalian", "meryenda", "talong",
+      "kalabasa", "repolyo", "sitaw", "ampalaya", "malunggay", "mais", "kangkong", "patatas", "karot", "hipon", "alimango",
+      "pusit", "tahong", "puto", "bibingka", "kakanin", "tinola", "kare-kare", "nilaga", "turon", "bigas"],
+  },
+  linis: {
+    objIds: ["mesa", "silya", "kama", "aparador", "sopa", "istante", "bintana", "pinto", "kotse", "bisikleta", "motorsiklo",
+      "plato", "pinggan", "baso", "tasa", "kaldero", "kawali", "kalan", "lababo", "mangkok", "salamin", "sapatos", "bag",
+      "altar", "pisara", "kompyuter", "selpon", "bangka", "isda", "hurno", "repridyereytor", "timba", "alpombra", "kurtina",
+      "tsinelas", "bentilador", "aircon", "laptop", "hawla"],
+  },
+  ipon: { objIds: ["pera", "barya", "piso", "sukli"] },
+};
+
+for (const verb of VERBS) {
+  verb.loc = VERB_PLACES[verb.id] ?? false;
+  Object.assign(verb, VERB_EXTRAS[verb.id] ?? {});
+}
+
+/**
+ * Verb sets for frames with their own semantics: what someone "knows how" to
+ * do is a skill (marunong magluto, not marunong kumain); what someone "can"
+ * do is an ability or means (kaya kong tumakbo, kaya kong bumili ng kotse);
+ * nobody wants to get sick, and nobody is ordered to arrive (L23 family).
+ */
+export const VERB_SETS = {
+  skill: ["luto", "langoy", "sayaw", "kanta", "basa", "sulat", "laro", "gawa", "ayos", "plantsa", "tanim", "bilang", "turo", "laba", "maneho", "bisikleta"],
+  ability: ["takbo", "lakad", "langoy", "akyat", "luto", "gawa", "ayos", "basa", "sulat", "dala", "bili", "bayad", "hintay",
+    "laba", "linis", "plantsa", "hugas", "tanim", "ani", "kanta", "sayaw", "turo", "tulong", "maneho", "trabaho"],
+  notWanted: ["sakit", "iyak", "dating", "simula"],
+  notCommanded: ["dating", "simula", "sakit", "iyak", "gising", "tira", "yakap", "baba"],
+  notForbidden: ["dating", "simula", "gising", "tira", "yakap", "baba", "ngiti", "tulong"],
+};
+
 export const VERB = Object.fromEntries(VERBS.map((x) => [x.id, x]));
 /** verbs that can take a direct object of some category */
 export const TRANSITIVE = VERBS.filter((x) => x.obj);
@@ -818,11 +985,11 @@ export const ADJECTIVES = [
   a("maganda", "beautiful", { fits: ["thing", "place", "person", "abstract"] }),
   a("pangit", "ugly", { fits: ["thing", "place"] }),
   a("mabait", "kind", { fits: ["person", "animal"] }),
-  a("masama", "bad", { fits: ["thing", "abstract", "person"] }),
-  a("mabuti", "good", { fits: ["thing", "abstract", "person"] }),
-  a("masaya", "happy", { fits: ["person", "abstract", "place"] }),
+  a("masama", "bad", { fits: ["abstract", "person"] }),
+  a("mabuti", "good", { fits: ["abstract", "person"] }),
+  a("masaya", "happy", { fits: ["person", "abstract"] }),
   a("malungkot", "sad", { fits: ["person", "abstract"] }),
-  a("mahal", "expensive", { fits: ["thing", "food", "drink"] }),
+  a("mahal", "expensive", { fits: ["thing", "food", "drink"], root: "mahal" }),
   a("mura", "cheap", { fits: ["thing", "food", "drink"] }),
   a("bago", "new", { fits: ["thing", "place"] }),
   a("luma", "old", { fits: ["thing", "place"] }),
@@ -831,7 +998,7 @@ export const ADJECTIVES = [
   a("mabilis", "fast", { fits: ["thing", "person", "animal"] }),
   a("mabagal", "slow", { fits: ["thing", "person", "animal"] }),
   a("malinis", "clean", { fits: ["thing", "place"] }),
-  a("marumi", "dirty", { fits: ["thing", "place"] }),
+  a("marumi", "dirty", { fits: ["thing", "place"], root: "dumi" }),
   a("maingay", "noisy", { fits: ["place", "person", "animal"] }),
   a("tahimik", "quiet", { fits: ["place", "person"] }),
   a("madali", "easy", { fits: ["abstract"] }),
@@ -844,15 +1011,15 @@ export const ADJECTIVES = [
   a("malayo", "far", { fits: ["place"] }),
   a("maputi", "white", { fits: ["thing", "animal"] }),
   a("maitim", "dark", { fits: ["thing", "animal"] }),
-  a("makulay", "colorful", { fits: ["thing", "place"] }),
+  a("makulay", "colorful", { fits: ["thing", "place"], exclaim: false }),
   a("matigas", "hard", { fits: ["thing", "food"] }),
   a("malambot", "soft", { fits: ["thing", "food"] }),
   a("basa", "wet", { fits: ["thing", "place"] }),
   a("tuyo", "dry", { fits: ["thing", "place"] }),
-  a("sira", "broken", { fits: ["thing"] }),
-  a("mahangin", "windy", { fits: ["place", "abstract"] }),
-  a("maulan", "rainy", { fits: ["abstract"] }),
-  a("maaraw", "sunny", { fits: ["abstract"] }),
+  a("sira", "broken", { fits: ["thing"], exclaim: false, compare: false }),
+  a("mahangin", "windy", { fits: ["place", "abstract"], exclaim: false }),
+  a("maulan", "rainy", { fits: ["abstract"], exclaim: false }),
+  a("maaraw", "sunny", { fits: ["abstract"], exclaim: false }),
   a("malakas", "strong", { fits: ["person", "animal", "abstract"] }),
   a("mahina", "weak", { fits: ["person", "animal", "abstract"] }),
   a("matapang", "brave", { fits: ["person", "animal"] }),
@@ -861,14 +1028,107 @@ export const ADJECTIVES = [
   a("maayos", "orderly", { fits: ["place", "thing"] }),
   a("sikat", "famous", { fits: ["person", "place"] }),
   a("abala", "busy", { fits: ["person", "place"] }),
-  a("libre", "free", { fits: ["thing", "abstract"] }),
+  a("libre", "free", { fits: ["thing", "abstract"], exclaim: false, compare: false }),
   a("makapal", "thick", { fits: ["thing"] }),
   a("manipis", "thin", { fits: ["thing"] }),
-  a("malusog", "healthy", { fits: ["person", "food", "animal"] }),
-  a("masustansiya", "nutritious", { fits: ["food"] }),
-  a("magulang", "mature", { fits: ["food"], nounIds: ["niyog", "mais"] }),
+  a("malusog", "healthy", { fits: ["person", "animal"] }),
+  a("masustansiya", "nutritious", { fits: ["food"], exclaim: false }),
+  a("magulang", "mature", { fits: ["food"], nounIds: ["niyog", "mais"], exclaim: false }),
   a("hinog", "ripe", { fits: ["food"], nounIds: ["mangga", "saging", "papaya", "pakwan", "bayabas", "pinya", "lansones", "atis", "abokado", "kamatis"] }),
 ];
+
+
+/**
+ * Which "thing" nouns a physical adjective can describe. The `fits`
+ * categories alone paired "soft scale", "long medal", "tall ball" and "cold
+ * list"; for things, these adjectives now take only nouns they are true of.
+ */
+const THINGS_FOR = {
+  mainit: ["kalan", "hurno", "plantsa", "kawali", "kaldero", "tasa", "mangkok", "kumot", "dyaket", "buhangin", "bubong", "sahig", "kape", "sabaw"],
+  malamig: ["yelo", "repridyereytor", "baso", "bote", "tubig", "sahig", "bato", "aircon", "bentilador", "mangkok"],
+  mahaba: ["listahan", "lapis", "kurtina", "pantalon", "palda", "bestida", "sinturon", "kuwintas", "hagdan", "mesa", "sopa", "lambat",
+    "kuwento", "tula", "pelikula", "kanta", "ulat", "kontrata", "sulat", "mensahe", "bus", "tren", "barko", "kable", "pila", "bangka"],
+  maikli: ["listahan", "lapis", "kurtina", "pantalon", "palda", "bestida", "sinturon", "kuwintas", "hagdan", "mesa", "sopa",
+    "kuwento", "tula", "pelikula", "kanta", "ulat", "sulat", "mensahe", "kable", "pila", "bidyo"],
+  mataas: ["istante", "aparador", "puno", "hagdan", "mesa", "silya", "upuan", "bubong", "poste", "gate", "bintana", "presyo", "kabinet"],
+  mababa: ["istante", "aparador", "hagdan", "mesa", "silya", "upuan", "bubong", "gate", "bintana", "presyo", "kama", "sopa"],
+  mabigat: ["bag", "sako", "bayong", "supot", "libro", "kama", "sopa", "mesa", "silya", "aparador", "istante", "kaldero", "kawali",
+    "timba", "bagahe", "kompyuter", "laptop", "telepono", "gitara", "piyano", "tambol", "bisikleta", "motorsiklo", "bato", "kahoy",
+    "dyaket", "plantsa", "kamera", "regalo", "parsela", "hurno", "repridyereytor", "kalan", "bote", "lambat", "araro", "baterya"],
+  magaan: ["bag", "supot", "bayong", "libro", "silya", "unan", "kumot", "dyaket", "sapatos", "tsinelas", "payong", "bola", "kamera",
+    "regalo", "parsela", "laptop", "selpon", "bisikleta", "kuwaderno", "papel", "bentilador", "kahon", "sumbrero", "tuwalya"],
+  malambot: ["unan", "kama", "kumot", "sopa", "alpombra", "tuwalya", "sapatos", "tsinelas", "upuan", "damit", "kamiseta", "medyas", "bola", "tinapay", "keso", "mantikilya"],
+  matigas: ["kama", "upuan", "silya", "bato", "kahoy", "mesa", "lupa", "sapatos", "unan", "bola", "tinapay", "keso"],
+  makapal: ["libro", "papel", "kumot", "damit", "dyaket", "medyas", "kurtina", "tuwalya", "kuwaderno", "unan", "alpombra", "pader", "lambat", "kahoy", "buhok"],
+  manipis: ["libro", "papel", "kumot", "damit", "dyaket", "medyas", "kurtina", "tuwalya", "kuwaderno", "unan", "alpombra", "kamiseta", "buhok"],
+  maputi: ["damit", "kamiseta", "sapatos", "medyas", "kurtina", "pinto", "plato", "tasa", "bag", "kotse", "tuwalya", "unan", "kumot",
+    "papel", "sumbrero", "buhangin", "ulap", "bestida", "palda", "pader", "dyaket"],
+  maitim: ["damit", "kamiseta", "sapatos", "medyas", "kurtina", "bag", "kotse", "sumbrero", "payong", "bato", "lupa", "pisara", "ulap", "dyaket", "pantalon", "palda"],
+  basa: ["damit", "tuwalya", "basahan", "sahig", "payong", "sapatos", "medyas", "papel", "lupa", "buhangin", "kahoy", "dahon",
+    "labada", "kamiseta", "pantalon", "unan", "kumot", "tsinelas", "upuan", "silya", "mesa"],
+  tuyo: ["damit", "tuwalya", "basahan", "sahig", "payong", "sapatos", "medyas", "papel", "lupa", "buhangin", "kahoy", "dahon",
+    "labada", "kamiseta", "pantalon", "unan", "kumot", "tsinelas", "damo", "palay"],
+  magulo: ["mesa", "aparador", "istante", "bag", "buhok", "papeles", "gamit", "kama"],
+  maayos: ["mesa", "aparador", "istante", "bag", "buhok", "papeles", "gamit", "kama"],
+  mabilis: ["bus", "dyip", "traysikel", "kotse", "motorsiklo", "bangka", "eroplano", "tren", "bisikleta", "taksi", "barko",
+    "kompyuter", "laptop", "selpon", "relo", "orasan", "bentilador", "printer"],
+  mabagal: ["bus", "dyip", "traysikel", "kotse", "motorsiklo", "bangka", "eroplano", "tren", "bisikleta", "taksi", "barko",
+    "kompyuter", "laptop", "selpon", "relo", "orasan", "printer"],
+};
+/** documents, digital things and nature cannot be bought, pretty or clean in the ordinary sense */
+/** which places a weather/height/wetness adjective can describe: no "windy bank" */
+const OUTDOORS = ["bundok", "baybayin", "dagat", "bukid", "isla", "plaza", "parke", "kalye", "probinsya", "bayan", "lungsod",
+  "tulay", "kanto", "bakuran", "hardin", "gubat", "ilog", "talon", "eskinita", "palaruan", "basketbolan", "kalsada", "bulkan", "lawa"];
+const PLACES_FOR = {
+  mahangin: OUTDOORS,
+  basa: [...OUTDOORS, "banyo", "kusina", "sahig"],
+  tuyo: [...OUTDOORS, "banyo", "kusina"],
+  mataas: ["bundok", "tulay", "talon", "bulkan", "simbahan", "hotel", "ospital", "mall", "gusali"],
+  mababa: ["bundok", "tulay", "bayan", "bukid", "kisame"],
+};
+const NOT_PHYSICAL_GOODS = ["bato", "dahon", "buhangin", "damo", "mensahe", "email", "password", "text", "sulat", "listahan",
+  "resibo", "ulat", "papeles", "porma", "pirma", "imbitasyon", "kuwento", "tula", "awit", "kanta", "tugtog", "himig", "alon",
+  "ulap", "basura", "alikabok", "labada", "guhit", "menu", "order", "kilo", "basahan", "tisyu", "ringtone", "app", "bidyo",
+  "larawan", "puno", "bulaklak", "bituin", "araw", "buwan", "korales", "bakawan", "lupa", "palay", "binhi", "kahoy"];
+const NOT_FOR = {
+  mahal: NOT_PHYSICAL_GOODS, mura: NOT_PHYSICAL_GOODS, libre: NOT_PHYSICAL_GOODS.filter((x) => !["app", "kuwento"].includes(x)),
+  malinis: NOT_PHYSICAL_GOODS.filter((x) => !["basahan", "lupa", "labada"].includes(x)),
+  marumi: NOT_PHYSICAL_GOODS.filter((x) => !["basahan", "labada", "lupa"].includes(x)),
+  sira: NOT_PHYSICAL_GOODS,
+  bago: ["bato", "dahon", "buhangin", "damo", "alon", "ulap", "bituin", "araw", "buwan", "korales", "bakawan", "lupa", "alikabok", "basura"],
+  luma: ["bato", "dahon", "buhangin", "damo", "alon", "ulap", "bituin", "araw", "buwan", "korales", "bakawan", "lupa", "alikabok", "basura", "mensahe", "text", "email"],
+  malaki: ["mensahe", "email", "password", "text", "ringtone", "app"],
+  maliit: ["mensahe", "email", "password", "text", "ringtone", "app"],
+  maganda: ["alikabok", "basura", "password", "kilo", "resibo", "porma", "tisyu"],
+  pangit: ["alikabok", "basura", "password", "kilo", "resibo", "porma", "tisyu"],
+  makulay: ["alikabok", "basura", "password", "kilo", "resibo", "porma", "tisyu", "text", "mensahe", "email", "bato", "buhangin"],
+};
+for (const adj of ADJECTIVES) {
+  if (THINGS_FOR[adj.tl]) adj.things = THINGS_FOR[adj.tl];
+  if (NOT_FOR[adj.tl]) adj.notFor = NOT_FOR[adj.tl];
+  if (PLACES_FOR[adj.tl]) adj.places = PLACES_FOR[adj.tl];
+}
+
+/** may this adjective describe this noun? (category, then the per-noun limits) */
+export function adjectiveFits(adj, noun) {
+  const cat = noun.cat ?? noun;
+  if (!adj.fits.includes(cat)) return false;
+  if (typeof noun === "string") return !adj.nounIds;
+  if (adj.nounIds && !adj.nounIds.includes(noun.tl)) return false;
+  if (adj.notFor && adj.notFor.includes(noun.tl)) return false;
+  if (adj.things && cat === "thing" && !adj.things.includes(noun.tl)) return false;
+  if (adj.places && cat === "place" && !adj.places.includes(noun.tl)) return false;
+  // salt, oil and garlic are cheap or dear, not delicious or soft
+  if (noun.ingredient && !["mahal", "mura", "sariwa"].includes(adj.tl)) return false;
+  return true;
+}
+
+/** the root of an adjective: masarap -> sarap, marumi -> dumi, mura -> mura */
+export function adjectiveRoot(adj) {
+  const entry = typeof adj === "string" ? ADJECTIVES.find((x) => x.tl === adj) ?? { tl: adj } : adj;
+  if (entry.root) return entry.root;
+  return entry.tl.startsWith("ma") ? entry.tl.slice(2) : entry.tl;
+}
 
 /** feelings that describe a person and take no ma- prefix rules */
 export const STATES = [
@@ -938,10 +1198,9 @@ export const TIMES = [
   { tl: "kagabi", en: "last night", aspect: "comp", pos: "final" },
   { tl: "noong Lunes", en: "last Monday", aspect: "comp", pos: "final" },
   { tl: "noong isang linggo", en: "last week", aspect: "comp", pos: "final" },
-  { tl: "noong isang taon", en: "last year", aspect: "comp", pos: "final" },
+  { tl: "noong isang taon", en: "last year", aspect: "comp", pos: "final", rare: true },
   { tl: "kaninang umaga", en: "this morning", aspect: "comp", pos: "final" },
   { tl: "ngayon", en: "now", aspect: "prog", pos: "final" },
-  { tl: "sa ngayon", en: "right now", aspect: "prog", pos: "final" },
   { tl: "araw-araw", en: "every day", aspect: "prog", pos: "final", habitual: true },
   { tl: "tuwing Lunes", en: "every Monday", aspect: "prog", pos: "final", habitual: true },
   { tl: "tuwing umaga", en: "every morning", aspect: "prog", pos: "final", habitual: true },
@@ -954,7 +1213,7 @@ export const TIMES = [
   { tl: "mamayang gabi", en: "tonight", aspect: "cont", pos: "final" },
   { tl: "sa Lunes", en: "on Monday", aspect: "cont", pos: "final" },
   { tl: "sa susunod na linggo", en: "next week", aspect: "cont", pos: "final" },
-  { tl: "sa isang taon", en: "in a year", aspect: "cont", pos: "final" },
+  { tl: "sa isang taon", en: "in a year", aspect: "cont", pos: "final", rare: true },
 ];
 
 export const DAYS = [
@@ -992,6 +1251,43 @@ export function adjectivesFor(cat) {
 /** Semantic restrictions for intangible nouns and fixed furnishings. */
 export const NOUN_ACTIONS = {
   "kilo": [],
+  // money is counted, carried, saved and handed over — never bought (L15)
+  "pera": ["dala", "bigay", "kuha", "hanap", "ipon", "bilang", "lagay", "hiram"],
+  "sukli": ["kuha", "bilang", "bigay", "hanap", "ipon"],
+  "barya": ["kuha", "bilang", "bigay", "hanap", "ipon", "dala", "lagay"],
+  "piso": ["kuha", "bilang", "bigay", "hanap", "ipon", "dala"],
+  "basura": ["tapon", "kuha", "dala"],
+  "alikabok": [],
+  "labada": ["dala", "kuha", "hatid"],
+  "resibo": ["kuha", "hanap", "bigay", "dala", "basa"],
+  "ulat": ["basa", "sulat", "gawa", "handa", "hanap", "dala", "bigay", "hatid", "kuha"],
+  "kontrata": ["basa", "sulat", "gawa", "hanap", "dala", "bigay", "kuha"],
+  "pasaporte": ["dala", "hanap", "kuha", "bigay", "lagay"],
+  "sulat": ["basa", "sulat", "hanap", "dala", "bigay", "hatid", "kuha"],
+  "listahan": ["basa", "sulat", "gawa", "hanap", "dala", "bigay", "kuha"],
+  "parsela": ["dala", "hatid", "kuha", "hanap", "bukas", "bigay"],
+  "imbitasyon": ["basa", "sulat", "gawa", "dala", "bigay", "hatid", "kuha", "hanap"],
+  "medalya": ["kuha", "bigay", "hanap", "dala"],
+  "porma": ["kuha", "hanap", "dala", "bigay"],
+  "papeles": ["dala", "hanap", "kuha", "bigay", "handa", "basa", "hatid"],
+  "menu": ["basa", "hanap", "kuha", "dala", "bigay"],
+  "guhit": ["gawa", "hanap", "bigay", "dala"],
+  "larawan": ["kuha", "hanap", "dala", "bigay", "pili"],
+  "gamit": ["dala", "hanap", "kuha", "tapon", "lagay"],
+  "yelo": ["bili", "kuha", "lagay", "dala", "benta"],
+  "bato": ["kuha", "hanap", "dala", "tapon"],
+  "dahon": ["kuha", "tapon", "hanap"],
+  "buhangin": ["kuha", "dala"],
+  "damo": ["tapon", "tanim"],
+  "kalamansi": ["bili", "kuha", "dala", "benta", "pili", "hanap", "lagay"],
+  // seasonings and fats go into food; nobody eats a plate of salt (L15)
+  "asin": ["bili", "dala", "lagay", "kuha", "hanap", "benta"],
+  "asukal": ["bili", "dala", "lagay", "kuha", "hanap", "benta"],
+  "mantika": ["bili", "dala", "lagay", "kuha", "hanap", "benta"],
+  "mantikilya": ["bili", "dala", "lagay", "kuha", "hanap", "benta"],
+  "palaman": ["bili", "dala", "lagay", "kuha", "hanap", "benta", "gawa"],
+  "bawang": ["bili", "dala", "lagay", "kuha", "hanap", "benta", "tanim"],
+  "luya": ["bili", "dala", "lagay", "kuha", "hanap", "benta", "tanim"],
   "altar": [
     "linis"
   ],

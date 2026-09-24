@@ -60,7 +60,7 @@ lessons:
           - bukas
       - type: translate
         prompt_tl: Kung hindi ako pipili ng baso, magbebenta ako ng gatas.
-        answer_en: If I won't choose a glass, I will sell milk.
+        answer_en: If I do not choose a glass, I will sell milk.
         extra_words:
           - today
           - maybe
@@ -133,9 +133,9 @@ lessons:
           - selling
       - type: translate
         prompt_tl: Kung hindi siya kukuha ng gatas, kukuha siya ng softdrink.
-        answer_en: If he won't get milk, he will get soda.
+        answer_en: If he does not get milk, he will get soda.
         accept:
-          - If she won't get milk, she will get soda.
+          - If she does not get milk, she will get soda.
         extra_words:
           - little
           - other
@@ -274,7 +274,7 @@ lessons:
           - here
       - type: fill_blank
         sentence: ___ hindi siya bibili ng tasa, bibili siya ng softdrink.
-        translation: If he won't buy a cup, he will buy soda.
+        translation: If he does not buy a cup, he will buy soda.
         answer: Kung
         options:
           - Kung
@@ -298,7 +298,7 @@ lessons:
           - slowly
           - working
       - type: translate
-        prompt_en: If I won't choose a glass, I will sell milk.
+        prompt_en: If I do not choose a glass, I will sell milk.
         answer_tl: Kung hindi ako pipili ng baso, magbebenta ako ng gatas.
         extra_words:
           - sa

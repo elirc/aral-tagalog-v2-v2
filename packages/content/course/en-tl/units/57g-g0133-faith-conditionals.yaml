@@ -64,7 +64,7 @@ lessons:
           - bibisita
       - type: translate
         prompt_tl: Kung hindi ako kukuha ng krus, bibili ako ng bibliya.
-        answer_en: If I won't get a cross, I will buy a bible.
+        answer_en: If I do not get a cross, I will buy a bible.
         extra_words:
           - again
           - sweeping
@@ -139,7 +139,7 @@ lessons:
           - friend
       - type: translate
         prompt_tl: Kung hindi ka pipili ng krus, bibili ka ng bibliya.
-        answer_en: If you won't choose a cross, you will buy a bible.
+        answer_en: If you do not choose a cross, you will buy a bible.
         extra_words:
           - choosing
           - whenever
@@ -222,7 +222,7 @@ lessons:
           - bibili
           - kami
       - type: choice
-        prompt: Which one means "If they won't get a bible, they will bring a bible."?
+        prompt: Which one means "If they do not get a bible, they will bring a bible."?
         answer: Kung hindi sila kukuha ng bibliya, magdadala sila ng bibliya.
         distractors:
           - Kapag hindi sila kukuha ng bibliya, magdadala sila ng bibliya.
