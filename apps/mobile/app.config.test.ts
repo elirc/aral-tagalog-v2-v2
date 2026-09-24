@@ -36,6 +36,13 @@ describe("mobile release API configuration", () => {
     expect(() => configure({ config: {} })).toThrow("deployed HTTPS");
   });
 
+  it("accepts a localhost API for the EAS development profile", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("EAS_BUILD_PROFILE", "development");
+    vi.stubEnv("EXPO_PUBLIC_API_URL", "http://localhost:3001");
+    expect(configure({ config: {} }).extra.apiUrl).toBe("http://localhost:3001");
+  });
+
   it("embeds and normalizes the supplied production API URL", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("EXPO_PUBLIC_API_URL", "https://api.example.com/");

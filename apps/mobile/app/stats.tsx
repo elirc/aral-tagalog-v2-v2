@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { useRouter } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ACHIEVEMENTS,
   displayStreak,
@@ -9,6 +8,8 @@ import {
   levelProgress,
   localDayKey,
 } from "@aral/core";
+import { BackHeader } from "@/components/BackHeader";
+import { ProgressBar } from "@/components/ProgressBar";
 import { useCourseIndex } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 import { font, radii, spacing, useTheme } from "@/theme";
@@ -32,26 +33,18 @@ function dayKeyMinus(todayKey: string, n: number): string {
   return `${dt.getUTCFullYear()}-${mm}-${dd}`;
 }
 
-function Bar({ pct, color, height = 10 }: { pct: number; color?: string; height?: number }) {
-  const { colors } = useTheme();
-  const clamped = Math.max(0, Math.min(100, pct));
+function Bar({ pct, color, height = 10, label }: { pct: number; color?: string; height?: number; label: string }) {
   return (
-    <View style={{ height, backgroundColor: colors.border, borderRadius: radii.pill, overflow: "hidden" }}>
-      <View
-        style={{
-          width: `${clamped}%`,
-          height: "100%",
-          backgroundColor: color ?? colors.primary,
-          borderRadius: radii.pill,
-        }}
-      />
+    <View style={{ flexDirection: "row" }}>
+      <ProgressBar fraction={pct / 100} color={color} height={height} label={label} />
     </View>
   );
 }
 
 function StatTile({ children }: { children: ReactNode }) {
   const { styles } = useTheme();
-  return <View style={[styles.card, { width: "48%", padding: spacing.sm, gap: spacing.xs }]}>{children}</View>;
+  // minWidth lets tiles stack one per row at large text sizes instead of clipping
+  return <View style={[styles.card, { flexGrow: 1, flexBasis: "46%", minWidth: 150, padding: spacing.sm, gap: spacing.xs }]}>{children}</View>;
 }
 
 function TileLabel({ children }: { children: ReactNode }) {
@@ -65,11 +58,11 @@ function TileValue({ children, color }: { children: ReactNode; color?: string })
 }
 
 export default function StatsScreen() {
-  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { colors, styles } = useTheme();
   const { progress, addEvents } = useProgress();
   // unit/course-completion badges need the unit index; empty until it arrives
-  const { index } = useCourseIndex();
+  const { index, error: indexError, retry: retryIndex } = useCourseIndex();
 
   const now = Date.now();
   const tz = deviceTz();
@@ -101,29 +94,12 @@ export default function StatsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: spacing.md,
-          paddingVertical: spacing.sm,
-          backgroundColor: colors.bg,
-          borderBottomWidth: 2,
-          borderBottomColor: colors.border,
-          gap: spacing.md,
-        }}
-      >
-        <Pressable onPress={() => router.back()} accessibilityLabel="back">
-          <Text style={{ fontSize: 22, color: colors.textMuted }}>‹ Back</Text>
-        </Pressable>
-        <View style={{ flex: 1 }} />
-        <Text style={{ fontSize: 22, fontWeight: "800", color: colors.text }}>📊 Stats</Text>
-      </View>
+    <View style={styles.screen}>
+      <BackHeader title="📊 Stats" />
 
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + spacing.md }]}>
         {/* Stat tiles */}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
           <StatTile>
             <TileLabel>Total XP</TileLabel>
             <TileValue color={colors.warningText}>⚡ {progress.xpTotal}</TileValue>
@@ -131,8 +107,8 @@ export default function StatsScreen() {
 
           <StatTile>
             <TileLabel>Level</TileLabel>
-            <TileValue color={colors.primary}>Lv {level}</TileValue>
-            <Bar pct={levelPct} />
+            <TileValue color={colors.primaryText}>Lv {level}</TileValue>
+            <Bar pct={levelPct} label={`Level progress, ${xpIntoLevel} of ${xpForNextLevel} XP`} />
             <Text style={styles.muted}>
               {xpIntoLevel}/{xpForNextLevel} to Lv {level + 1}
             </Text>
@@ -140,7 +116,7 @@ export default function StatsScreen() {
 
           <StatTile>
             <TileLabel>Streak</TileLabel>
-            <TileValue color={colors.heart}>🔥 {streak}</TileValue>
+            <TileValue color={colors.heartText}>🔥 {streak}</TileValue>
             <Text style={styles.muted}>Longest {progress.longestStreak}</Text>
           </StatTile>
 
@@ -167,27 +143,32 @@ export default function StatsScreen() {
             {todayXp} / {goal} XP today
             {goalReached ? "  🎯" : ""}
           </Text>
-          <Bar pct={goalPct} color={goalReached ? colors.primary : colors.warning} height={14} />
+          <Bar pct={goalPct} color={goalReached ? colors.primary : colors.warning} height={14} label={`Daily goal, ${todayXp} of ${goal} XP`} />
           <Text style={styles.muted}>Set your daily goal</Text>
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {GOAL_PRESETS.map((g) => {
               const selected = g === goal;
               return (
                 <Pressable
                   key={g}
                   onPress={() => setGoal(g)}
-                  accessibilityLabel={`set daily goal ${g} xp`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Daily goal ${g} XP`}
+                  accessibilityState={{ selected }}
                   style={{
-                    flex: 1,
+                    flexGrow: 1,
+                    minWidth: 64,
+                    minHeight: 44,
+                    justifyContent: "center",
                     paddingVertical: 10,
                     borderRadius: radii.md,
                     borderWidth: 2,
                     alignItems: "center",
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.primary : colors.bg,
+                    borderColor: selected ? colors.primaryDeep : colors.borderInput,
+                    backgroundColor: selected ? colors.primaryFill : colors.bg,
                   }}
                 >
-                  <Text style={{ fontWeight: "800", color: selected ? "#fff" : colors.text }}>{g}</Text>
+                  <Text style={{ fontWeight: "800", color: selected ? colors.onFill : colors.text }}>{selected ? "✓ " : ""}{g}</Text>
                 </Pressable>
               );
             })}
@@ -200,7 +181,11 @@ export default function StatsScreen() {
             <Text style={styles.subtitle}>Last 7 days</Text>
             <Text style={styles.muted}>{weekTotal} XP</Text>
           </View>
-          <View style={{ flexDirection: "row", alignItems: "flex-end", height: CHART_HEIGHT + 24, gap: spacing.xs }}>
+          <View
+            style={{ flexDirection: "row", alignItems: "flex-end", height: CHART_HEIGHT + 24, gap: spacing.xs }}
+            accessible
+            accessibilityLabel={`XP per day, last 7 days: ${last7.map((d) => `${d.key === todayKey ? "today" : d.key} ${d.xp}`).join(", ")}`}
+          >
             {last7.map((d) => {
               const isToday = d.key === todayKey;
               const barH = d.xp === 0 ? 4 : Math.max(6, Math.round((d.xp / maxDayXp) * CHART_HEIGHT));
@@ -239,16 +224,23 @@ export default function StatsScreen() {
         {/* Achievements */}
         <View style={styles.card}>
           <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: spacing.xs }}>
-            <Text style={styles.subtitle}>Achievements</Text>
+            <Text style={styles.subtitle} accessibilityRole="header">Achievements</Text>
             <Text style={styles.muted}>
               {earned.size}/{ACHIEVEMENTS.length}
             </Text>
           </View>
+          {indexError && !index ? (
+            <Pressable accessibilityRole="button" onPress={retryIndex} style={styles.rowButton}>
+              <Text style={[styles.muted, { flex: 1 }]}>Unit badges need the course index — tap to retry.</Text>
+            </Pressable>
+          ) : null}
           {ACHIEVEMENTS.map((a, i) => {
             const isEarned = earned.has(a.id);
             return (
               <View
                 key={a.id}
+                accessible
+                accessibilityLabel={`${a.title}, ${a.description}, ${isEarned ? "earned" : "locked"}`}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -272,6 +264,6 @@ export default function StatsScreen() {
           })}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

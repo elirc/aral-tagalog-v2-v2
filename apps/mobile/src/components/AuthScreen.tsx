@@ -1,10 +1,10 @@
 import { Link, useRouter } from "expo-router";
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { useRef, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/lib/api";
 import { deviceTz, useProgress } from "@/lib/progress";
-import { radii, spacing, useTheme } from "@/theme";
+import { spacing, useTheme } from "@/theme";
 
 export function AuthScreen({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -14,8 +14,11 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<TextInput>(null);
+  const register = mode === "register";
 
   const submit = async () => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -29,57 +32,69 @@ export function AuthScreen({ mode }: { mode: "login" | "register" }) {
     }
   };
 
-  const inputStyle = {
-    borderWidth: 2,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    padding: 12,
-    fontSize: 17,
-    backgroundColor: colors.bg,
-    color: colors.text,
-  };
-
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { margin: spacing.md, gap: spacing.sm }]}>
-        <Text style={styles.subtitle}>{mode === "register" ? "Create your account" : "Welcome back"}</Text>
+        <Text style={styles.subtitle} accessibilityRole="header">{register ? "Create your account" : "Welcome back"}</Text>
         {mode === "register" && (
           <Text style={styles.muted}>Your guest progress carries over automatically.</Text>
         )}
         <TextInput
-          style={inputStyle}
+          style={styles.input}
+          accessibilityLabel="Email"
           placeholder="Email"
           placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
+          autoCorrect={false}
           keyboardType="email-address"
+          textContentType={register ? "username" : "emailAddress"}
+          autoComplete="email"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          submitBehavior="submit"
           value={email}
           onChangeText={setEmail}
         />
         <TextInput
-          style={inputStyle}
-          placeholder={mode === "register" ? "Password (8+ characters)" : "Password"}
+          ref={passwordRef}
+          style={styles.input}
+          accessibilityLabel={register ? "Password, 8 or more characters" : "Password"}
+          placeholder={register ? "Password (8+ characters)" : "Password"}
           placeholderTextColor={colors.textMuted}
           secureTextEntry
+          textContentType={register ? "newPassword" : "password"}
+          autoComplete={register ? "new-password" : "current-password"}
+          returnKeyType="go"
+          onSubmitEditing={() => void submit()}
           value={password}
           onChangeText={setPassword}
         />
-        {error && <Text style={{ color: colors.danger }}>{error}</Text>}
-        <Pressable style={[styles.btnPrimary, busy && styles.btnPrimaryDisabled]} disabled={busy} onPress={submit}>
-          <Text style={styles.btnPrimaryText}>{busy ? "…" : mode === "register" ? "Sign up" : "Log in"}</Text>
+        {error && <Text style={[styles.body, { color: colors.dangerText }]} accessibilityRole="alert" accessibilityLiveRegion="polite">{error}</Text>}
+        <Pressable
+          style={[styles.btnPrimary, busy && styles.btnPrimaryDisabled]}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={register ? "Sign up" : "Log in"}
+          accessibilityState={{ disabled: busy, busy }}
+          onPress={submit}
+        >
+          <Text style={[styles.btnPrimaryText, busy && styles.btnPrimaryTextDisabled]}>{busy ? "…" : register ? "Sign up" : "Log in"}</Text>
         </Pressable>
         <Text style={styles.muted}>
           {mode === "register" ? (
             <>
-              Already have an account? <Link href="/login" style={{ color: colors.accent }}>Log in</Link>
+              Already have an account? <Link href="/login" style={{ color: colors.accentText, fontWeight: "700" }}>Log in</Link>
             </>
           ) : (
             <>
-              New here? <Link href="/register" style={{ color: colors.accent }}>Create an account</Link>
+              New here? <Link href="/register" style={{ color: colors.accentText, fontWeight: "700" }}>Create an account</Link>
             </>
           )}
           </Text>
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

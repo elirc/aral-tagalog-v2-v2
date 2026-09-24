@@ -1,9 +1,11 @@
 import { Fragment, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import type { DialogueExercise } from "@aral/core";
 import { playAudio } from "@/lib/audio";
-import { radii, spacing, useTheme } from "@/theme";
+import { spacing, useTheme } from "@/theme";
 import { AudioButton } from "../AudioButton";
+import { OptionChip } from "../OptionChip";
+import { TagalogText } from "../TagalogText";
 
 /**
  * A conversation with several blanks. The answer is a string[] parallel to
@@ -53,9 +55,14 @@ export function DialogueView({
           <Text>{part}</Text>
           <Text
             onPress={disabled ? undefined : () => setActive(idx)}
+            accessibilityRole="button"
+            accessibilityLabel={`Blank ${idx + 1}, ${value ? value : "empty"}`}
+            accessibilityState={{ selected: isActive, disabled }}
+            suppressHighlighting={false}
             style={{
               color: value ? colors.text : colors.textMuted,
               backgroundColor: isActive ? colors.accentSoft : colors.bgMuted,
+              borderColor: colors.accent,
               textDecorationLine: "underline",
               fontWeight: "700",
             }}
@@ -81,11 +88,11 @@ export function DialogueView({
         {exercise.lines.map((line, i) => (
           <View key={i} style={{ borderLeftWidth: 3, borderLeftColor: colors.border, paddingLeft: spacing.sm }}>
             {line.speaker && (
-              <Text style={[styles.muted, { fontSize: 12, fontWeight: "800", textTransform: "uppercase" }]}>
+              <Text style={styles.sectionTitle}>
                 {line.speaker}
               </Text>
             )}
-            <Text style={[styles.body, { fontWeight: "600", lineHeight: 28 }]}>{renderLine(line.text)}</Text>
+            <TagalogText style={[styles.body, { fontWeight: "600", lineHeight: 32 }]}>{renderLine(line.text)}</TagalogText>
             {line.translation && <Text style={[styles.muted, { marginTop: 2 }]}>{line.translation}</Text>}
           </View>
         ))}
@@ -96,26 +103,22 @@ export function DialogueView({
       {activeBlank?.options ? (
         <View style={styles.chipRow}>
           {activeBlank.options.map((opt) => (
-            <Pressable
+            <OptionChip
               key={opt}
-              style={[styles.optionBtn, filled[active] === opt && styles.optionSelected]}
+              label={opt}
+              tagalog
+              accessibilityHint={`Fills blank ${active + 1}`}
+              selected={filled[active] === opt}
               disabled={disabled}
               onPress={() => update(active, opt, true)}
-            >
-              <Text style={styles.optionText}>{opt}</Text>
-            </Pressable>
+            />
           ))}
         </View>
       ) : (
         <TextInput
-          style={{
-            borderWidth: 2,
-            borderColor: colors.border,
-            borderRadius: radii.md,
-            padding: spacing.sm + 2,
-            fontSize: 17,
-            color: colors.text,
-          }}
+          style={styles.input}
+          accessibilityLabel={`Blank ${active + 1}`}
+          autoCorrect={false}
           value={filled[active] ?? ""}
           editable={!disabled}
           placeholder={`Blank ${active + 1}`}

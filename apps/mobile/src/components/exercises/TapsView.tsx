@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import type { ListenExercise, TranslateTapsExercise } from "@aral/core";
 import { playAudio } from "@/lib/audio";
 import { spacing, useTheme } from "@/theme";
 import { AudioButton } from "../AudioButton";
+import { OptionChip } from "../OptionChip";
+import { TagalogText } from "../TagalogText";
 
 export function TapsView({
   exercise,
@@ -23,13 +25,17 @@ export function TapsView({
   };
 
   const isListen = exercise.type === "listen";
+  // Tagalog is the prompt when translating into English, otherwise the words to build with
+  const promptIsTagalog = !isListen && exercise.direction === "target_to_base";
+  const bankIsTagalog = isListen || exercise.direction === "base_to_target";
+  const PromptText = promptIsTagalog ? TagalogText : Text;
 
   return (
     <View>
       {isListen ? (
         <>
-          <Text style={styles.prompt}>Tap what you hear</Text>
-          <AudioButton large onPress={() => void playAudio(exercise.audio)} />
+          <Text style={styles.prompt} accessibilityRole="header">Tap what you hear</Text>
+          <AudioButton large label="Play the sentence" onPress={() => void playAudio(exercise.audio)} />
         </>
       ) : (
         <>
@@ -38,50 +44,42 @@ export function TapsView({
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
             {exercise.audio && <AudioButton onPress={() => void playAudio(exercise.audio)} />}
-            <Text style={[styles.prompt, { flex: 1, marginBottom: 0 }]}>{exercise.prompt}</Text>
+            <PromptText style={[styles.prompt, { flex: 1, marginBottom: 0 }]} accessibilityRole="header">{exercise.prompt}</PromptText>
           </View>
         </>
       )}
       {exercise.hint && <Text style={[styles.muted, { marginTop: spacing.sm }]}>{exercise.hint}</Text>}
 
       <View
+        accessibilityLabel={picked.length ? undefined : "Your answer is empty"}
         style={[
           styles.chipRow,
-          {
-            minHeight: 56,
-            borderBottomWidth: 2,
-            borderBottomColor: colors.border,
-            paddingBottom: spacing.sm,
-            marginVertical: spacing.md,
-          },
+          { minHeight: 60, borderBottomWidth: 2, borderBottomColor: colors.border, paddingBottom: spacing.sm, marginVertical: spacing.md },
         ]}
       >
         {picked.map((wordIdx, pos) => (
-          <Pressable
+          <OptionChip
             key={`${wordIdx}-${pos}`}
-            style={styles.optionBtn}
+            label={exercise.wordBank[wordIdx]!}
+            tagalog={bankIsTagalog}
+            accessibilityHint="Removes this word from your answer"
             disabled={disabled}
             onPress={() => update(picked.filter((_, p) => p !== pos))}
-          >
-            <Text style={styles.optionText}>{exercise.wordBank[wordIdx]}</Text>
-          </Pressable>
+          />
         ))}
       </View>
 
       <View style={styles.chipRow}>
-        {exercise.wordBank.map((word, i) => {
-          const used = picked.includes(i);
-          return (
-            <Pressable
-              key={i}
-              style={[styles.optionBtn, used && { opacity: 0.3 }]}
-              disabled={disabled || used}
-              onPress={() => update([...picked, i])}
-            >
-              <Text style={styles.optionText}>{word}</Text>
-            </Pressable>
-          );
-        })}
+        {exercise.wordBank.map((word, i) => (
+          <OptionChip
+            key={i}
+            label={word}
+            tagalog={bankIsTagalog}
+            used={picked.includes(i)}
+            disabled={disabled}
+            onPress={() => update([...picked, i])}
+          />
+        ))}
       </View>
     </View>
   );

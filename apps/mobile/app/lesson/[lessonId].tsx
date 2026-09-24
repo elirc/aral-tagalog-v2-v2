@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { REVIEW_LESSON_ID, type Lesson } from "@aral/core";
 import { LessonPlayer } from "@/components/LessonPlayer";
+import { Skeleton, StateView } from "@/components/StateView";
 import { findLesson, isLessonUnlocked, loadLesson, loadReview, useCourseIndex } from "@/lib/content";
 import { useProgress } from "@/lib/progress";
 import { spacing, useTheme } from "@/theme";
@@ -13,18 +14,11 @@ export default function LessonScreen() {
   return <LessonSession key={lessonId} lessonId={lessonId} />;
 }
 
-function Notice({ emoji, title, body, action, onAction }: { emoji?: string; title: string; body?: string; action: string; onAction: () => void }) {
+function Notice({ emoji, title, body, action, onAction, error = false }: { emoji?: string; title: string; body?: string; action: string; onAction: () => void; error?: boolean }) {
   const { styles } = useTheme();
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={[styles.card, { alignItems: "center", gap: spacing.sm, margin: spacing.md }]}>
-        {emoji ? <Text style={{ fontSize: 56 }}>{emoji}</Text> : null}
-        <Text style={styles.subtitle}>{title}</Text>
-        {body ? <Text style={[styles.body, { textAlign: "center" }]}>{body}</Text> : null}
-        <Pressable style={[styles.btnPrimary, { alignSelf: "stretch" }]} accessibilityRole="button" onPress={onAction}>
-          <Text style={styles.btnPrimaryText}>{action}</Text>
-        </Pressable>
-      </View>
+      <StateView kind={error ? "error" : "empty"} emoji={emoji} title={title} body={body} action={action} onAction={onAction} />
     </SafeAreaView>
   );
 }
@@ -33,7 +27,7 @@ function Notice({ emoji, title, body, action, onAction }: { emoji?: string; titl
 // for each lesson, while keeping it stable through that lesson's completion.
 function LessonSession({ lessonId }: { lessonId: string }) {
   const router = useRouter();
-  const { styles, colors } = useTheme();
+  const { styles } = useTheme();
   const { progress } = useProgress();
   const { index, error: indexError, retry: retryIndex } = useCourseIndex();
 
@@ -61,26 +55,38 @@ function LessonSession({ lessonId }: { lessonId: string }) {
   }, [lessonId, index, unlocked, isReview, retry]);
 
   const back = () => router.dismissTo("/");
-  if (indexError && !index) return <Notice title="Could not load the course" body="Check your connection and try again." action="Retry" onAction={retryIndex} />;
+  if (indexError && !index) return <Notice error title="Could not load the course" body="Check your connection and try again." action="Retry" onAction={retryIndex} />;
   if (!index) {
     return (
       <SafeAreaView style={styles.screen}>
-        <View style={{ padding: spacing.xl, alignItems: "center" }} accessibilityRole="progressbar" accessibilityLabel="Loading lesson">
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <StateView kind="loading" label="Loading lesson" cards={1} />
       </SafeAreaView>
     );
   }
   if (!isReview && !found) return <Notice title="Lesson not found" action="Back to course" onAction={back} />;
   // review skips the unlock check: it's a pseudo-lesson outside the course path
   if (!unlocked) return <Notice title="Finish earlier lessons first" action="Back to course" onAction={back} />;
-  if (error) return <Notice title="Could not load this lesson" body="Check your connection and try again." action="Retry" onAction={() => setRetry((n) => n + 1)} />;
+  if (error) return <Notice error title="Could not load this lesson" body="Check your connection and try again." action="Retry" onAction={() => setRetry((n) => n + 1)} />;
   if (!loaded) {
     return (
       <SafeAreaView style={styles.screen}>
-        <View style={{ padding: spacing.xl, alignItems: "center", gap: spacing.sm }} accessibilityRole="progressbar" accessibilityLabel="Loading lesson">
-          <ActivityIndicator color={colors.primary} />
-          <Text style={styles.muted}>{isReview ? "Preparing your review…" : found?.lesson.title}</Text>
+        <View
+          style={{ padding: spacing.md, gap: spacing.md }}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={isReview ? "Preparing your review" : `Loading ${found?.lesson.title ?? "lesson"}`}
+          accessibilityState={{ busy: true }}
+        >
+          <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
+            <Skeleton width={44} height={44} />
+            <Skeleton height={14} />
+          </View>
+          <Text style={styles.subtitle}>{isReview ? "Preparing your review…" : found?.lesson.title}</Text>
+          <View style={[styles.card, { gap: spacing.sm }]}>
+            <Skeleton width="60%" height={22} />
+            <Skeleton height={44} />
+            <Skeleton height={44} />
+          </View>
         </View>
       </SafeAreaView>
     );

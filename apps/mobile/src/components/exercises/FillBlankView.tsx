@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import type { FillBlankExercise } from "@aral/core";
 import { playAudio } from "@/lib/audio";
-import { radii, spacing, useTheme } from "@/theme";
+import { spacing, useTheme } from "@/theme";
 import { AudioButton } from "../AudioButton";
+import { OptionChip } from "../OptionChip";
+import { TagalogText } from "../TagalogText";
 
 export function FillBlankView({
   exercise,
@@ -27,13 +29,15 @@ export function FillBlankView({
     <View>
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
         {exercise.audio && <AudioButton onPress={() => void playAudio(exercise.audio)} />}
-        <Text style={[styles.prompt, { marginBottom: 0 }]}>
+        <TagalogText
+          style={[styles.prompt, { marginBottom: 0, flexShrink: 1 }]}
+          accessibilityRole="header"
+          accessibilityLabel={`${before ?? ""} ${value || "blank"} ${after ?? ""}`}
+        >
           {before}
-          <Text style={{ color: colors.accent, textDecorationLine: "underline" }}>
-            {value || " ____ "}
-          </Text>
+          <Text style={{ color: colors.accentText, textDecorationLine: "underline" }}>{value || " ____ "}</Text>
           {after}
-        </Text>
+        </TagalogText>
       </View>
       {exercise.translation && <Text style={[styles.muted, { marginTop: spacing.sm }]}>“{exercise.translation}”</Text>}
       {exercise.hint && <Text style={[styles.muted, { marginTop: spacing.xs }]}>{exercise.hint}</Text>}
@@ -41,32 +45,20 @@ export function FillBlankView({
       {exercise.options ? (
         <View style={[styles.chipRow, { marginTop: spacing.md }]}>
           {exercise.options.map((opt) => (
-            <Pressable
-              key={opt}
-              style={[styles.optionBtn, value === opt && styles.optionSelected]}
-              disabled={disabled}
-              onPress={() => update(opt)}
-            >
-              <Text style={styles.optionText}>{opt}</Text>
-            </Pressable>
+            <OptionChip key={opt} label={opt} tagalog selected={value === opt} disabled={disabled} onPress={() => update(opt)} />
           ))}
         </View>
       ) : (
         <TextInput
-          style={{
-            borderWidth: 2,
-            borderColor: colors.border,
-            borderRadius: radii.md,
-            padding: spacing.sm + 2,
-            marginTop: spacing.md,
-            fontSize: 17,
-            color: colors.text,
-          }}
+          style={[styles.input, { marginTop: spacing.md }]}
           value={value}
           editable={!disabled}
+          accessibilityLabel="The missing word"
           placeholder="Type the missing word"
           placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
           onChangeText={update}
         />
       )}
