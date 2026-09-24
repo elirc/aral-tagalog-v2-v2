@@ -26,23 +26,25 @@ function ok(name, cond, detail = "") {
   }
 }
 
-async function req(path, { method = "GET", token, body } = {}) {
+async function req(path, { method = "GET", token, body, headers = {} } = {}) {
   const res = await fetch(`${API}${path}`, {
     signal: AbortSignal.timeout(15_000),
     method,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  const text = await res.text();
   let json = null;
   try {
-    json = await res.json();
+    json = JSON.parse(text);
   } catch {
-    /* 204s and friends */
+    /* 204s, 304s and friends */
   }
-  return { status: res.status, json };
+  return { status: res.status, json, text, headers: res.headers };
 }
 
 // Mirrors MAX_COMBO_BONUS_XP in @aral/core: /sync lets a first-time
@@ -64,12 +66,28 @@ ok("API and database ready", (await req("/ready")).status === 200);
 console.log("content");
 const manifest = await req("/content/courses/en-tl/manifest");
 ok("manifest 200", manifest.status === 200, `got ${manifest.status}`);
+// The manifest changes under a fixed URL: it must be revalidatable, so a
+// launch-time refetch costs a 304 instead of ~1 MB. On Vercel the route
+// redirects to a static asset whose validators are the platform's.
+const manifestTag = manifest.headers.get("etag");
+ok("manifest carries etag and last-modified",
+  Boolean(manifestTag && manifest.headers.get("last-modified")),
+  `etag=${manifestTag} last-modified=${manifest.headers.get("last-modified")}`);
+const revalidated = await req("/content/courses/en-tl/manifest", { headers: { "If-None-Match": manifestTag ?? '"none"' } });
+ok("manifest If-None-Match -> 304 with an empty body",
+  revalidated.status === 304 && revalidated.text.length === 0, `got ${revalidated.status}, ${revalidated.text.length} bytes`);
+const staleTag = await req("/content/courses/en-tl/manifest", { headers: { "If-None-Match": '"stale"' } });
+ok("manifest stale tag -> 200", staleTag.status === 200 && staleTag.json?.bundle === manifest.json?.bundle, `got ${staleTag.status}`);
 const bundleRes = await req(`/content/bundles/${manifest.json?.bundle}`);
 ok("bundle 200", bundleRes.status === 200, `got ${bundleRes.status}`);
 const bundle = bundleRes.json;
 const lesson = bundle?.units?.[0]?.lessons?.[0];
 ok("bundle has lessons", Boolean(lesson?.id && lesson?.exercises?.length));
 ok("unknown course 404", (await req("/content/courses/nope/manifest")).status === 404);
+const unknownRoute = await req("/nope");
+ok("unknown route 404 in the { error } shape",
+  unknownRoute.status === 404 && JSON.stringify(unknownRoute.json) === JSON.stringify({ error: "not found" }),
+  `got ${unknownRoute.status} ${unknownRoute.text.slice(0, 80)}`);
 ok("bad audio name 400", (await req("/content/audio/..%2Fsecrets.mp3")).status === 400);
 
 // --- auth: register + login (auth hits 1-2) --------------------------------
@@ -83,6 +101,10 @@ ok("register returns tz", reg.json?.user?.tz === "Asia/Manila");
 
 const login = await req("/auth/login", { method: "POST", body: { email, password } });
 ok("login 200", login.status === 200, `got ${login.status}`);
+// proves the per-route auth limiter is active without tripping it (a 429
+// probe here would rate-limit the proxy/vercel smokes that run next)
+ok("login carries the auth rate limit (10/min)", login.headers.get("x-ratelimit-limit") === "10",
+  `x-ratelimit-limit=${login.headers.get("x-ratelimit-limit")}`);
 let { accessToken, refreshToken } = login.json ?? {};
 
 // --- profile ---------------------------------------------------------------
@@ -238,6 +260,9 @@ ok("claimed combo clamped to the lesson's exercise count",
   (todayStats?.maxCombo ?? 0) <= lesson.exercises.length,
   `maxCombo=${todayStats?.maxCombo}, exercises=${lesson.exercises.length}`);
 const me = await req("/me", { token: accessToken });
+ok("/me is private: no validator, no-store",
+  !me.headers.get("etag") && !me.headers.get("last-modified") && me.headers.get("cache-control") === "no-store",
+  `etag=${me.headers.get("etag")} cache-control=${me.headers.get("cache-control")}`);
 ok("/me matches sync-derived progress", me.json?.progress?.xpTotal === placed.json?.progress?.xpTotal,
   `/me=${me.json?.progress?.xpTotal} vs /sync=${placed.json?.progress?.xpTotal}`);
 

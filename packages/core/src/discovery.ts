@@ -1,5 +1,5 @@
 import type { LessonOverview, UnitOverview, VocabEntry } from "./types";
-import { isLessonUnlocked } from "./review";
+import { lessonUnlockedWith } from "./course-index";
 import { suggestedTier, type TierUnlockContext } from "./tiers";
 
 export interface NextLesson {
@@ -26,7 +26,7 @@ export function findNextLesson(
   const preferred = preferredTierId ?? suggestedTier(units, completed, context)?.id;
   const first = preferred ? candidates.get(preferred) : undefined;
   const ordered = first ? [first, ...candidates.values()] : [...candidates.values()];
-  return ordered.find(({ lesson }) => isLessonUnlocked(units, lesson.id, completed, context)) ?? null;
+  return ordered.find(({ lesson }) => lessonUnlockedWith(units, lesson.id, done, context)) ?? null;
 }
 
 /** Search is forgiving about accents and punctuation; answer grading stays separate. */
@@ -49,6 +49,9 @@ export function searchVocab(entries: VocabEntry[], query: string): VocabEntry[] 
 export function playableLessonIds(
   units: UnitOverview[], completed: string[], context: TierUnlockContext = {},
 ): Set<string> {
+  const done = new Set(completed);
+  // a separate set: `available` grows below, and the unlock checks must see
+  // only what is actually completed
   const available = new Set(completed);
   const candidates = new Map<string, string>();
   for (const unit of units) {
@@ -58,7 +61,7 @@ export function playableLessonIds(
     if (lesson) candidates.set(tier, lesson.id);
   }
   for (const id of candidates.values()) {
-    if (isLessonUnlocked(units, id, completed, context)) available.add(id);
+    if (lessonUnlockedWith(units, id, done, context)) available.add(id);
   }
   return available;
 }

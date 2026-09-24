@@ -1,5 +1,6 @@
 import type { Lesson, Unit, UnitOverview } from "./types";
-import { isTierUnlocked, tierLessonIds, tierOfLesson, type TierUnlockContext } from "./tiers";
+import { lessonUnlockedWith } from "./course-index";
+import type { TierUnlockContext } from "./tiers";
 import { PRACTICE_XP } from "./xp";
 
 /**
@@ -58,22 +59,7 @@ export function isLessonUnlocked(
   completedLessonIds: string[],
   ctx: TierUnlockContext = {},
 ): boolean {
-  const done = new Set(completedLessonIds);
-  const tierId = (ctx.tiers?.length ?? 0) > 0 ? tierOfLesson(units, lessonId) : null;
-  if (tierId === null) {
-    // flat course, or a unit that names no tier: order across the whole course
-    for (const unit of units) {
-      for (const lesson of unit.lessons) {
-        if (lesson.id === lessonId) return true;
-        if (!done.has(lesson.id)) return false;
-      }
-    }
-    return false;
-  }
-  if (!isTierUnlocked(units, tierId, completedLessonIds, ctx)) return false;
-  for (const id of tierLessonIds(units, tierId)) {
-    if (id === lessonId) return true;
-    if (!done.has(id)) return false;
-  }
-  return false;
+  // Evaluated against the memoised course index (course-index.ts): a lesson
+  // position lookup plus a prefix check, instead of rescanning every unit.
+  return lessonUnlockedWith(units, lessonId, new Set(completedLessonIds), ctx);
 }

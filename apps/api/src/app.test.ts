@@ -23,6 +23,28 @@ describe("GET /health", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true });
   });
+
+  it("root routes get the same nosniff/no-store headers as everything else", async () => {
+    vi.spyOn(app.db, "execute").mockRejectedValue(new Error("down"));
+    for (const url of ["/health", "/ready"]) {
+      const res = await app.inject({ method: "GET", url });
+      expect(res.headers["x-content-type-options"], url).toBe("nosniff");
+      expect(res.headers["cache-control"], url).toBe("no-store");
+    }
+  });
+});
+
+describe("unknown routes", () => {
+  it.each([
+    ["GET", "/nope"],
+    ["DELETE", "/me"],
+  ] as const)("%s %s is a 404 in the app's error shape, echoing nothing", async (method, url) => {
+    const res = await app.inject({ method, url });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: "not found" });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+  });
 });
 
 describe("readiness and private responses", () => {

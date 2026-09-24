@@ -2,7 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { readCatalog } from "./catalog";
+import { z } from "zod";
+import { parseCatalogLesson, readCatalog } from "./catalog";
 
 const directories: string[] = [];
 function fixture(lessons: unknown[] = [{ id: "hello", xp: 10, exerciseCount: 1 }]) {
@@ -84,6 +85,15 @@ describe("release content catalog", () => {
     { id: "lesson", xp: 10, exerciseCount: -1 },
     { id: "lesson", xp: 10, exerciseCount: 1.5 },
     { id: "lesson", xp: 10 },
+    { id: 1, xp: 10, exerciseCount: 1 },
+    { xp: 10, exerciseCount: 1 },
+    { id: "lesson", xp: null, exerciseCount: 1 },
+    { id: "lesson", xp: 10, exerciseCount: "1" },
+    { id: "lesson", xp: 10, exerciseCount: null },
+    null,
+    [],
+    "lesson",
+    7,
   ])("rejects invalid authored validation data: %j", (lesson) => {
     expect(() => readCatalog(fixture([lesson]))).toThrow();
   });
@@ -94,5 +104,59 @@ describe("release content catalog", () => {
       writeFileSync(join(directory, "manifest.json"), JSON.stringify({ courseId: "en-tl", version: 1, bundle }));
       expect(() => readCatalog(directory)).toThrow();
     }
+  });
+
+  it("rejects a lessons field that is missing or not an array", () => {
+    for (const lessons of [undefined, "nope", {}, null]) {
+      const directory = fixture();
+      writeFileSync(join(directory, "sync_catalog.json"), JSON.stringify({ id: "en-tl", version: 1, lessons }));
+      expect(() => readCatalog(directory)).toThrow();
+    }
+  });
+});
+
+/**
+ * The lesson entries used to be validated by this Zod schema, which cost ~1 s
+ * of cold start over the real catalog. The hand validator must accept, reject
+ * and output exactly what it did; this fuzz keeps the old schema as the oracle.
+ */
+describe("parseCatalogLesson matches the zod schema it replaced", () => {
+  const oracle = z.object({
+    id: z.string().min(1),
+    xp: z.number().finite().nonnegative().default(0),
+    exerciseCount: z.number().int().positive(),
+  });
+  const values: unknown[] = [
+    undefined, null, true, 0, -0, 1, -1, 1.5, 30, 1e308, Infinity, -Infinity, NaN,
+    "", "x", "10", [], {}, [1],
+  ];
+
+  it("agrees on 5,000 random entries", () => {
+    let seed = 99;
+    const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const pick = () => values[Math.floor(rnd() * values.length)];
+    let accepted = 0;
+    for (let i = 0; i < 5_000; i++) {
+      // bias toward mostly-valid entries so both branches get exercised
+      const entry: Record<string, unknown> = {};
+      if (rnd() < 0.9) entry.id = rnd() < 0.8 ? `lesson-${i}` : pick();
+      if (rnd() < 0.8) entry.xp = rnd() < 0.6 ? Math.floor(rnd() * 40) : pick();
+      if (rnd() < 0.9) entry.exerciseCount = rnd() < 0.7 ? 1 + Math.floor(rnd() * 12) : pick();
+      if (rnd() < 0.2) entry.extra = pick();
+      const raw: unknown = rnd() < 0.03 ? pick() : entry;
+      const expected = oracle.safeParse(raw);
+      let actual: unknown;
+      try {
+        actual = parseCatalogLesson(raw, i);
+      } catch {
+        actual = undefined;
+      }
+      expect(actual === undefined, JSON.stringify(raw)).toBe(!expected.success);
+      if (expected.success) {
+        accepted++;
+        expect(actual).toStrictEqual(expected.data);
+      }
+    }
+    expect(accepted).toBeGreaterThan(1_000);
   });
 });

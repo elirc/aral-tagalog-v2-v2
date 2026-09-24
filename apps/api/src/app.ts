@@ -16,7 +16,7 @@ declare module "fastify" {
   }
 }
 
-export function buildApp(opts: { databaseUrl?: string; logger?: boolean } = {}) {
+export function buildApp(opts: { databaseUrl?: string; logger?: boolean; contentDir?: string } = {}) {
   // silence request logs under vitest; every injected request would print pino JSON
   const app = Fastify({
     logger: (opts.logger ?? !process.env.VITEST)
@@ -50,6 +50,16 @@ export function buildApp(opts: { databaseUrl?: string; logger?: boolean } = {}) 
     return reply.code(status).send({ error: err.message });
   });
 
+  // Every response is nosniff, and everything outside the public content
+  // routes is uncacheable. Added on the root before any route so /health,
+  // /ready and the 404 handler get it too, not only the child context below.
+  app.addHook("onSend", async (req, reply) => {
+    reply.header("x-content-type-options", "nosniff");
+    if (!req.url.startsWith("/content/")) reply.header("cache-control", "no-store");
+  });
+  // the app's { error } contract, without echoing the method and path back
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "not found" }));
+
   app.get("/health", async () => ({ ok: true }));
   app.get("/ready", async (req, reply) => {
     reply.header("cache-control", "no-store");
@@ -70,12 +80,8 @@ export function buildApp(opts: { databaseUrl?: string; logger?: boolean } = {}) 
   // registered directly on the root they'd be added before @fastify/rate-limit
   // loads, and its route hooks (incl. per-route auth limits) would never attach
   app.register(async (instance) => {
-    instance.addHook("onSend", async (req, reply) => {
-      reply.header("x-content-type-options", "nosniff");
-      if (!req.url.startsWith("/content/")) reply.header("cache-control", "no-store");
-    });
     authRoutes(instance);
-    contentRoutes(instance);
+    contentRoutes(instance, opts.contentDir);
     syncRoutes(instance);
     meRoutes(instance);
   });

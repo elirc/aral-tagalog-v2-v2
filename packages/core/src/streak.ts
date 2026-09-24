@@ -20,22 +20,59 @@ export function isValidTimeZone(tz: string): boolean {
   }
 }
 
-/** Local calendar day for a timestamp in an IANA timezone. */
-export function localDayKey(timestampMs: number, timeZone: string): string {
-  // en-CA formats as YYYY-MM-DD
-  const format = (tz: string) =>
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: tz,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date(timestampMs));
+/**
+ * Day-key formatters, one per zone string. Constructing an Intl.DateTimeFormat
+ * costs ~70x more than formatting with one, and every lesson_completed event
+ * in a fold needs a day key, so an uncached localDayKey dominated /me and
+ * /sync CPU for long streams. `format` is stateless, so sharing is safe. A
+ * zone that fails to construct caches the UTC formatter under its own key, so
+ * an invalid stored zone keeps the UTC fallback without retrying the throw.
+ * Bounded (oldest evicted) — zones come from users.tz or the device, so a
+ * handful are live at once.
+ */
+const DAY_KEY_FORMATTERS_KEPT = 64;
+const dayKeyFormatters = new Map<string, Intl.DateTimeFormat>();
+
+// en-CA formats as YYYY-MM-DD
+const makeDayKeyFormatter = (tz: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
+
+function dayKeyFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dayKeyFormatters.get(timeZone);
+  if (formatter) return formatter;
   try {
-    return format(timeZone);
+    formatter = makeDayKeyFormatter(timeZone);
   } catch {
     // A bad stored timezone must not make progress underivable (it would 500
     // every /me and /sync for that user until repaired) — UTC beats a crash.
-    return format("UTC");
+    formatter = dayKeyFormatter("UTC");
+  }
+  if (dayKeyFormatters.size >= DAY_KEY_FORMATTERS_KEPT)
+    dayKeyFormatters.delete(dayKeyFormatters.keys().next().value!);
+  dayKeyFormatters.set(timeZone, formatter);
+  return formatter;
+}
+
+/** Local calendar day for a timestamp in an IANA timezone (UTC for an invalid zone). */
+export function localDayKey(timestampMs: number, timeZone: string): string {
+  // a non-string zone from an untyped caller means "runtime default" to
+  // Intl, which can change under us — keep the uncached behaviour for it
+  if (typeof timeZone !== "string") return uncachedLocalDayKey(timestampMs, timeZone);
+  const date = new Date(timestampMs);
+  try {
+    return dayKeyFormatter(timeZone).format(date);
+  } catch {
+    // only an invalid timestamp gets here; the UTC attempt rethrows the same
+    // RangeError the uncached implementation did
+    return dayKeyFormatter("UTC").format(date);
+  }
+}
+
+function uncachedLocalDayKey(timestampMs: number, timeZone: string): string {
+  try {
+    return makeDayKeyFormatter(timeZone).format(new Date(timestampMs));
+  } catch {
+    return makeDayKeyFormatter("UTC").format(new Date(timestampMs));
   }
 }
 

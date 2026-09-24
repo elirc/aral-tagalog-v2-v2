@@ -1,3 +1,4 @@
+import { indexedTierOfLesson, tierIdsView, tierUnlockedWith } from "./course-index";
 import type { CourseTier, UnitOverview } from "./types";
 
 /**
@@ -21,14 +22,15 @@ export function unitsInTier(units: UnitOverview[], tierId: string): UnitOverview
  * no tier. Lessons outside every tier fall back to linear unlocking.
  */
 export function tierOfLesson(units: UnitOverview[], lessonId: string): string | null {
-  for (const unit of units)
-    if (unit.lessons.some((l) => l.id === lessonId)) return unit.tier ?? null;
-  return null;
+  // memoised positional lookup (course-index.ts); first occurrence wins, as
+  // with the course scan it replaced
+  return indexedTierOfLesson(units, lessonId);
 }
 
 /** Every lesson id in a tier, in course order. */
 export function tierLessonIds(units: UnitOverview[], tierId: string): string[] {
-  return unitsInTier(units, tierId).flatMap((u) => u.lessons.map((l) => l.id));
+  // a copy: the indexed list is shared, and callers may mutate what they get
+  return [...tierIdsView(units, tierId)];
 }
 
 export interface TierUnlockContext {
@@ -50,17 +52,9 @@ export function isTierUnlocked(
   completedLessonIds: string[],
   ctx: TierUnlockContext = {},
 ): boolean {
-  const tiers = ctx.tiers ?? [];
-  const index = tiers.findIndex((t) => t.id === tierId);
-  if (index <= 0) return index === 0; // first tier is always open; unknown = locked
-  if ((ctx.unlockedTierIds ?? []).includes(tierId)) return true;
-  // Course expansion must not revoke access a learner has already earned.
-  const done = new Set(completedLessonIds);
-  if (tierLessonIds(units, tierId).some((id) => done.has(id))) return true;
-  const prev = tiers[index - 1]!;
-  const prevLessons = tierLessonIds(units, prev.id);
-  if (prevLessons.length === 0) return true; // an empty tier can't gate the next one
-  return prevLessons.every((id) => done.has(id));
+  // the rules (first / placed / already started / previous tier finished)
+  // live in course-index.ts, shared with callers that hold a prebuilt set
+  return tierUnlockedWith(units, tierId, new Set(completedLessonIds), ctx);
 }
 
 export interface TierStatus {
@@ -84,9 +78,9 @@ export function tierStatuses(
   const done = new Set(completedLessonIds);
   const placed = new Set(ctx.unlockedTierIds ?? []);
   return tiers.map((tier, i) => {
-    const lessons = tierLessonIds(units, tier.id);
+    const lessons = tierIdsView(units, tier.id);
     const lessonsDone = lessons.filter((id) => done.has(id)).length;
-    const unlocked = isTierUnlocked(units, tier.id, completedLessonIds, ctx);
+    const unlocked = tierUnlockedWith(units, tier.id, done, ctx);
     const reason: TierStatus["reason"] = !unlocked
       ? "locked"
       : i === 0

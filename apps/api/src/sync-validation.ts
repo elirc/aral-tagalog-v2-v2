@@ -17,9 +17,11 @@ import { lessonXp, MAX_COMBO_BONUS_XP, PRACTICE_XP, type ProgressEvent } from "@
 const timestampSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 /**
- * Ceiling for a single completion: the most any authored lesson can be worth
- * (95) + the perfect bonus (5) + the combo bonus (10). Kept above the real cap
- * computed per lesson below, which is what actually binds.
+ * Loose schema ceiling for a single completion's claimed XP. What actually
+ * binds is the per-lesson cap in sanitizeEvents: lessonXp(authored, perfect)
+ * + MAX_COMBO_BONUS_XP. Authored lesson XP tops out at 30 in the compiled
+ * catalog today, so the real maximum is 30 + 5 (perfect) + 10 (combo) = 45;
+ * this bound only needs to stay above that, with headroom for new content.
  */
 const MAX_EVENT_XP = 120;
 

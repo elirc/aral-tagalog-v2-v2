@@ -13,25 +13,50 @@ const manifestSchema = z.object({
   version: z.number().int().positive(),
   bundle: z.string().regex(/^course_en_tl_v\d+\.json$/),
 });
+// Zod checks the envelope only. Running a z.object schema over ~11k lessons
+// cost ~1 s of every cold start (on Vercel, inside the first request), so the
+// entries are checked by parseCatalogLesson below instead.
 const catalogSchema = z.object({
   id: z.literal("en-tl"),
   version: z.number().int().positive(),
-  lessons: z.array(z.object({
-    id: z.string().min(1),
-    xp: z.number().finite().nonnegative().default(0),
-    exerciseCount: z.number().int().positive(),
-  })).min(1),
+  lessons: z.array(z.unknown()).min(1),
 });
+
+/**
+ * Hand validation reproducing, rule for rule, the schema this replaced:
+ *   z.object({ id: z.string().min(1),
+ *              xp: z.number().finite().nonnegative().default(0),
+ *              exerciseCount: z.number().int().positive() })
+ * Unknown fields are dropped (the result is built explicitly). catalog.test.ts
+ * keeps that schema as an oracle and fuzzes both against each other.
+ */
+export function parseCatalogLesson(raw: unknown, index: number): CatalogLesson {
+  const fail = (why: string): never => {
+    throw new Error(`sync_catalog lesson ${index}: ${why}`);
+  };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return fail("not an object");
+  const entry = raw as Record<string, unknown>;
+  const { id, exerciseCount } = entry;
+  const xp = entry.xp === undefined ? 0 : entry.xp;
+  if (typeof id !== "string" || id.length < 1) return fail("id must be a non-empty string");
+  if (typeof xp !== "number" || !Number.isFinite(xp) || xp < 0) return fail("xp must be a finite number >= 0");
+  if (typeof exerciseCount !== "number" || !Number.isInteger(exerciseCount) || exerciseCount <= 0)
+    return fail("exerciseCount must be a positive integer");
+  return { id, xp, exerciseCount };
+}
 
 export function readCatalog(contentDir: string): LessonCatalog {
   const manifest = manifestSchema.parse(JSON.parse(readFileSync(join(contentDir, "manifest.json"), "utf8")));
   const compact = catalogSchema.parse(JSON.parse(readFileSync(join(contentDir, "sync_catalog.json"), "utf8")));
+  // every entry is validated before the version and duplicate checks, the
+  // order the whole-object schema imposed
+  const lessons = compact.lessons.map(parseCatalogLesson);
   if (compact.version !== manifest.version || manifest.bundle !== `course_en_tl_v${manifest.version}.json`) {
     throw new Error("content manifest and catalog versions differ");
   }
   const lessonById = new Map<string, CatalogLesson>();
   let maxAuthoredXp = 0;
-  for (const lesson of compact.lessons) {
+  for (const lesson of lessons) {
     if (lessonById.has(lesson.id)) throw new Error("content contains duplicate lesson ids");
     lessonById.set(lesson.id, lesson);
     maxAuthoredXp = Math.max(maxAuthoredXp, lessonXp(lesson, true));
