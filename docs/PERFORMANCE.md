@@ -84,9 +84,17 @@ the same `CourseContentLoader` the web app uses.
 
 A newer bundle downloaded through OFF-04 is split on device with
 `splitCourseBundle` into the same file shapes and stored one row per file in
-SQLite (`content:<version>:<file>`) in one asynchronous transaction, then
-used from the next launch. Legacy single-row bundles are deleted without ever
-being parsed.
+SQLite (`content_versions` / `content_files`), used from the next launch.
+Rows are autocommitted individually — deliberately **not** in one transaction:
+an async transaction on the connection the outbox uses synchronously could be
+rolled back by a concurrent progress write, leaving a half-written version
+that the next launch would adopt (found in round-2 review). A version becomes
+selectable only when a single count-checked `UPDATE` marks it complete;
+incomplete versions are pruned at launch, and the running version's rows are
+never deleted mid-session. The bundle request gets a 180 s timeout (other
+requests keep 15 s), runs at most once per launch, and waits 6 h after a
+failed download before trying again. Legacy single-row bundles are deleted
+without ever being parsed.
 
 Measured: `expo export --platform android` bundles 3,919 modules (from
 about 1,000) into a 26.7 MB Hermes bytecode file — the same size as the

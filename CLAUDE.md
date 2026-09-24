@@ -40,5 +40,5 @@
   parent, but a OneDrive reset can undo it.
 - End-to-end checks: `pnpm smoke` against a running stack
   (`docker compose up -d && pnpm db:migrate && pnpm api:dev`). Registers a
-  throwaway user; 39 checks over readiness, auth rotation, sync clamping, review queue,
+  throwaway user; 45 checks over readiness, auth rotation, sync clamping, review queue,
   tier placement, and combo bounding.

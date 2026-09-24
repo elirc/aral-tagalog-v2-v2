@@ -315,9 +315,51 @@ vocabulary — this is what a downloaded content update on mobile relies on.
 
 ---
 
+### Round 2 (September 2026) additions
+
+**core — `events.golden.test.ts`**
+
+| Test | What / why |
+| --- | --- |
+| **golden fold snapshot (3 zones incl. invalid, full fold + baseline overlay, input order)** | Pins byte-identical `reduceEvents` output on a committed 410-event seeded fixture covering every event type, duplicate ids, equal/out-of-order/future timestamps, replays, missed/mastered overlap, junk goals and tiers, and more than `DAY_STATS_KEPT` days. Recorded *before* the round-2 performance work so an optimisation cannot silently change derived state. Regenerate only for a deliberate, documented semantic change. |
+
+**core — `streak.test.ts` additions**
+
+| Test | What / why |
+| --- | --- |
+| **`localDayKey` parity with the uncached implementation** | The day-key formatter is now memoised per zone (folds ~8× faster). 10,000 random timestamps 1970–2100 across 10 zones, including half-hour and ±14 h offsets, an invalid zone and `""`, must match the old construct-per-call code exactly. |
+| cached UTC fallback, cache overflow, invalid timestamp | An invalid stored zone still yields UTC keys without affecting valid zones; more zones than the 64-entry cache stays correct; `NaN` still throws. |
+
+**core — `content-index.test.ts`**
+
+| Test | What / why |
+| --- | --- |
+| **parity with the scanning implementations** | Unlock and discovery helpers read a memoised course index. Over 400 seeded courses (untiered units, non-contiguous tiers, duplicate ids, ghost completions, placement into real and ghost tiers) every helper must equal the pre-index code kept in the test as an oracle. |
+| memoisation and staleness guard | Same array → same index; in-place mutation rebuilds it; returned arrays are copies. |
+
+**api — new and extended suites**
+
+| File | What / why |
+| --- | --- |
+| `conditional.test.ts` | RFC 9110 `If-None-Match` (exact, list, `*`, weak on either side — Caddy's `encode` weakens tags) and `If-Modified-Since` at one-second resolution; `If-None-Match` wins. |
+| `routes/content.test.ts` | Manifest and unversioned bundle carry a content-hash ETag and Last-Modified and 304 on match; a rebuild mid-request never yields a stale 304; HEAD never drains the 27 MB file; versioned bundles stay `immutable`; `/me` never carries a validator. |
+| `rate-limit.test.ts` | The 11th `/auth/login` in a minute is 429 with numeric `Retry-After`, which the web countdown depends on. |
+| `catalog.test.ts` additions | Hand-written cold-start validation fuzzed against the Zod schema it replaced over 5,000 entries: identical accept/reject/output. |
+| `app.test.ts` additions | `/health` and `/ready` get the security headers; unknown routes return `{ "error": "not found" }`. |
+
+**mobile** — `content-store.test.ts` (interleaved progress writes during a content download against a real SQLite; incomplete versions never selectable), `content-update.test.ts` (once per launch, 6 h backoff, offline is silent), `write-queue.test.ts` (a failed write never throws or loses an event), `completion.test.ts` (the XP breakdown equals what the reducer credits), `course-map.test.ts`, `shuffle.test.ts`, `tokens.test.ts`, `no-hex.test.ts` (no hex outside the theme), `store-config.test.ts`.
+
+**web** — `retry-after.test.ts`, `lesson-summary.test.ts`, `lesson-keys.test.ts`, `route-focus.test.ts`, `prefetch.test.ts`, `unit-search.test.ts`, `stable.test.ts`, `csp.test.ts`, and `css-hygiene.test.ts` (proves removed rules are unused and bans stray hex). **ui** — `contrast.test.ts`: every foreground/background pair the apps render meets WCAG AA in both themes.
+
+**content** — `scripts/check-ids.mjs`: every lesson and exercise id in a baseline `sync_catalog.json` must still exist with unchanged exercise count and XP, and the version must be bumped.
+
+**Accepted limitation:** `weakExerciseIds` and `completedLessonIds` grow without bound and are echoed on every `/me` and `/sync`. Bounding them changes reducer output and the client baseline contract, so it needs a coordinated web + mobile + server change.
+
+---
+
 ## `pnpm smoke` — end-to-end against a running stack
 
-39 checks over real HTTP and real Postgres (`scripts/smoke.mjs`), including
+45 checks over real HTTP and real Postgres (`scripts/smoke.mjs`), including
 database readiness. Together with the optional API integration suite, this
 exercises the database-backed flows that unit tests structurally cannot:
 
