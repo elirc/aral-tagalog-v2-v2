@@ -43,7 +43,10 @@ console.log(`Verified Vercel API trace: ${(bytes / 1024 / 1024).toFixed(1)} MB, 
 // bundled now (the index is a fetched, immutable file), so the budget is tight
 // on purpose: a route that imports course data again fails here. Every app
 // route is measured, not a hard-coded list, so a new page cannot slip past.
-const JS_BUDGET_BYTES = 640 * 1024;
+// Round 2 (Sept 2026): lowered from 640 KB. The worst route was ~409 KB over a
+// ~343 KB React/Next floor, so 512 KB keeps ~100 KB of headroom and still
+// fails a regression a quarter of that size.
+const JS_BUDGET_BYTES = 512 * 1024;
 const appManifest = JSON.parse(readFileSync(resolve(web, ".next/app-build-manifest.json"), "utf8"));
 const routes = Object.keys(appManifest.pages).filter((route) => route.endsWith("/page")).sort();
 assert(routes.includes("/page") && routes.includes("/lesson/[lessonId]/page"), "Missing app route build manifest entries");

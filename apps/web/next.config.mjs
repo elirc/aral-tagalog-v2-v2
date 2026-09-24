@@ -1,7 +1,11 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildCsp } from "./csp.mjs";
 
 const projectDir = dirname(fileURLToPath(import.meta.url));
+// Report-only for now (see csp.mjs). Production only: next dev needs eval for
+// fast refresh and would drown the console in expected reports.
+const csp = process.env.NODE_ENV === "production" ? [buildCsp({ apiUrl: process.env.NEXT_PUBLIC_API_URL, reportOnly: true })] : [];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -29,6 +33,7 @@ const nextConfig = {
         { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ...csp,
       ],
     }, {
       source: "/_course/:file(course_en_tl_v\\d+\\.json)",

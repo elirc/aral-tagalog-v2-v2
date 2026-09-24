@@ -39,7 +39,7 @@ export function QuestPanel({ progress }: { progress: UserProgress }) {
                 aria-valuemax={q.def.target}
                 aria-valuenow={Math.min(q.value, q.def.target)}
               >
-                <span className="progress-fill" style={{ width: `${q.fraction * 100}%`, display: "block" }} />
+                <span className="progress-fill" style={{ width: `${q.fraction * 100}%` }} />
               </span>
             </span>
             <span className="quest-reward">

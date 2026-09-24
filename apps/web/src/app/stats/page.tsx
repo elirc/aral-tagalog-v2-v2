@@ -14,7 +14,7 @@ import {
 } from "@aral/core";
 import { Header } from "@/components/Header";
 import { QuestPanel } from "@/components/QuestPanel";
-import { Skeleton, SkeletonTiles } from "@/components/Skeleton";
+import { Skeleton, SkeletonShapes, SkeletonTiles } from "@/components/Skeleton";
 import { useCourseIndex } from "@/lib/content";
 import { deviceTz, newEventId, useProgress } from "@/lib/progress";
 
@@ -70,7 +70,7 @@ export default function StatsPage() {
         <main id="main-content" tabIndex={-1} className="container">
           <Skeleton bare label="Loading your stats" shapes={["title", "sub"]} />
           <SkeletonTiles />
-          <Skeleton bare label="" shapes={["bar", "card", "card"]} />
+          <SkeletonShapes shapes={["bar", "card", "card"]} />
         </main>
       </>
     );
@@ -105,15 +105,15 @@ export default function StatsPage() {
         )}
 
         {brandNew && (
-          <div className="card" style={{ textAlign: "center" }}>
-            <p className="big-emoji" style={{ fontSize: 40, margin: 0 }}>
+          <div className="card empty-card">
+            <p className="big-emoji small" aria-hidden>
               🌱
             </p>
-            <p style={{ margin: "8px 0 0", fontWeight: 700 }}>No progress yet</p>
-            <p style={{ margin: "4px 0 0", color: "var(--text-muted)", fontSize: 14 }}>
+            <p className="empty-title">No progress yet</p>
+            <p className="empty-body">
               Finish your first lesson to start earning XP and unlocking achievements.
             </p>
-            <Link href="/" className="btn btn-primary" style={{ marginTop: 14 }}>
+            <Link href="/" className="btn btn-primary">
               Start learning
             </Link>
           </div>
@@ -123,14 +123,14 @@ export default function StatsPage() {
         <section className="tile-grid">
           <div className="stat-tile">
             <div className="stat-top">⚡ Total XP</div>
-            <p className="stat-value" style={{ color: "var(--warning-text)" }}>
+            <p className="stat-value xp-stat">
               {progress.xpTotal}
             </p>
           </div>
           <div className="stat-tile">
             <div className="stat-top">🎖️ Level</div>
             <p className="stat-value">{lp.level}</p>
-            <div className="progress-track thin" style={{ marginTop: 8 }}>
+            <div className="progress-track thin stat-track">
               <div className="progress-fill" style={{ width: `${levelPct}%` }} />
             </div>
             <p className="stat-sub">
@@ -154,7 +154,7 @@ export default function StatsPage() {
           </div>
           <div className="stat-tile">
             <div className="stat-top">🎯 Today</div>
-            <p className="stat-value" style={{ color: goalMet ? "var(--primary)" : undefined }}>
+            <p className={`stat-value${goalMet ? " goal-met" : ""}`}>
               {todayXp}
             </p>
             <p className="stat-sub">of {goal} XP goal</p>
@@ -187,7 +187,7 @@ export default function StatsPage() {
 
         {/* --- achievements --- */}
         <h2 className="section-title">
-          Achievements <span style={{ color: "var(--text-muted)", fontWeight: 600, fontSize: 15 }}>({earned.size}/{ACHIEVEMENTS.length})</span>
+          Achievements <span className="section-count">({earned.size}/{ACHIEVEMENTS.length})</span>
         </h2>
         <Achievements earned={earned} />
       </main>
@@ -215,22 +215,22 @@ function GoalRing({ todayXp, goal }: { todayXp: number; goal: number }) {
       role="img"
       aria-label={`${todayXp} of ${goal} XP today`}
     >
-      <circle cx={cx} cy={cx} r={r} fill="none" style={{ stroke: "var(--border)" }} strokeWidth={stroke} />
+      <circle className="ring-track" cx={cx} cy={cx} r={r} fill="none" strokeWidth={stroke} />
       <circle
+        className="ring-fill"
         cx={cx}
         cy={cx}
         r={r}
         fill="none"
-        style={{ stroke: "var(--primary)", transition: "stroke-dasharray .4s" }}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={`${c * frac} ${c}`}
         transform={`rotate(-90 ${cx} ${cx})`}
       />
-      <text x={cx} y={cx - 6} textAnchor="middle" style={{ fontSize: 30, fontWeight: 800, fill: "var(--text)" }}>
+      <text className="ring-value large" x={cx} y={cx - 6} textAnchor="middle">
         {todayXp}
       </text>
-      <text x={cx} y={cx + 18} textAnchor="middle" style={{ fontSize: 13, fontWeight: 700, fill: "var(--text-muted)" }}>
+      <text className="ring-label large" x={cx} y={cx + 18} textAnchor="middle">
         {met ? "goal met 🎯" : `/ ${goal} XP`}
       </text>
     </svg>
@@ -245,8 +245,8 @@ function GoalEditor({ goal }: { goal: number }) {
   };
   return (
     <div className="goal-editor">
-      <p style={{ margin: 0, fontWeight: 700 }}>Set your daily XP goal</p>
-      <p style={{ margin: "2px 0 0", color: "var(--text-muted)", fontSize: 13 }}>
+      <p className="goal-editor-title">Set your daily XP goal</p>
+      <p className="goal-editor-sub">
         Choose a target you can return to each day.
       </p>
       <div className="goal-presets">
@@ -301,21 +301,21 @@ function XpBars({
     <>
       <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="XP earned over the last 14 days">
         {/* baseline (recessive axis) */}
-        <line x1={padL} y1={baseY} x2={W - padR} y2={baseY} style={{ stroke: "var(--border)" }} strokeWidth={1} />
+        <line className="chart-axis" x1={padL} y1={baseY} x2={W - padR} y2={baseY} strokeWidth={1} />
 
         {/* goal reference line */}
         {goal > 0 && goal <= max && (
           <>
             <line
+              className="chart-goal"
               x1={padL}
               y1={goalY}
               x2={W - padR}
               y2={goalY}
-              style={{ stroke: "var(--text-muted)" }}
               strokeWidth={1.5}
               strokeDasharray="4 4"
             />
-            <text x={W - padR} y={goalY - 4} textAnchor="end" style={{ fontSize: 10, fontWeight: 700, fill: "var(--text-muted)" }}>
+            <text className="chart-goal-label" x={W - padR} y={goalY - 4} textAnchor="end">
               goal {goal}
             </text>
           </>
@@ -330,12 +330,12 @@ function XpBars({
             <g key={d.key}>
               {d.xp > 0 && (
                 <rect
+                  className={`chart-bar${isToday ? " today" : ""}`}
                   x={x}
                   y={y}
                   width={barW}
                   height={h}
                   rx={3}
-                  style={{ fill: isToday ? "var(--accent)" : "var(--primary)" }}
                 >
                   <title>
                     {prettyDay(d.key)}: {d.xp} XP
@@ -343,14 +343,10 @@ function XpBars({
                 </rect>
               )}
               <text
+                className={`chart-day${isToday ? " today" : ""}`}
                 x={x + barW / 2}
                 y={H - 6}
                 textAnchor="middle"
-                style={{
-                  fontSize: 9,
-                  fontWeight: isToday ? 800 : 600,
-                  fill: isToday ? "var(--accent)" : "var(--text-muted)",
-                }}
               >
                 {WEEKDAY[weekday(d.key)]}
               </text>
@@ -359,7 +355,7 @@ function XpBars({
         })}
       </svg>
       <p className="chart-cap">
-        Today: <strong style={{ color: "var(--accent)" }}>{days[days.length - 1]!.xp} XP</strong>
+        Today: <strong className="chart-today">{days[days.length - 1]!.xp} XP</strong>
         {" · "}
         14-day total: {days.reduce((s, d) => s + d.xp, 0)} XP
       </p>
@@ -474,8 +470,9 @@ function Achievements({ earned }: { earned: Set<string> }) {
 function AchievementCard({ def, earned }: { def: AchievementDef; earned: boolean }) {
   return (
     <div className={`achievement ${earned ? "earned" : "locked"}`} title={def.description}>
-      {!earned && <span className="ach-lock">🔒</span>}
-      <div className="ach-emoji">{earned ? def.emoji : "❔"}</div>
+      {!earned && <span className="ach-lock" aria-hidden>🔒</span>}
+      <div className="ach-emoji" aria-hidden>{earned ? def.emoji : "❔"}</div>
+      <span className="sr-only">{earned ? "Earned: " : "Locked: "}</span>
       <p className="ach-title">{def.title}</p>
       <p className="ach-desc">{def.description}</p>
     </div>

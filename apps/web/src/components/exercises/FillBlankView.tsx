@@ -28,19 +28,20 @@ export function FillBlankView({
     <div>
       <p className="exercise-prompt">
         {exercise.audio && (
-          <button className="audio-btn" style={{ marginRight: 10, marginBottom: 0 }} onClick={() => playAudio(exercise.audio)} aria-label="play audio">
+          <button className="audio-btn inline" onClick={() => playAudio(exercise.audio)} aria-label="play audio">
             🔊
           </button>
         )}
-        {before}
-        <span
-          style={{ borderBottom: "3px solid var(--accent)", minWidth: 60, display: "inline-block", textAlign: "center" }}
-        >
-          {/* screen readers need the gap spoken; sighted users see the underline */}
-          <span className="sr-only">{value ? `${value},` : "blank,"}</span>
-          <span aria-hidden>{value || "    "}</span>
+        {/* the sentence, its options and the typed answer are Tagalog */}
+        <span lang="fil">
+          {before}
+          <span className="fill-gap">
+            {/* screen readers need the gap spoken; sighted users see the underline */}
+            <span className="sr-only">{value ? `${value},` : "blank,"}</span>
+            <span aria-hidden>{value || "    "}</span>
+          </span>
+          {after}
         </span>
-        {after}
       </p>
       {exercise.translation && <p className="exercise-hint">“{exercise.translation}”</p>}
       {exercise.hint && <p className="exercise-hint">{exercise.hint}</p>}
@@ -50,6 +51,7 @@ export function FillBlankView({
           {exercise.options.map((opt) => (
             <button
               key={opt}
+              lang="fil"
               className={`word-chip ${value === opt ? "selected choice-btn" : ""}`}
               aria-pressed={value === opt}
               disabled={disabled}
@@ -62,6 +64,10 @@ export function FillBlankView({
       ) : (
         <input
           className="blank-input"
+          lang="fil"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
           value={value}
           disabled={disabled}
           placeholder="Type the missing word"

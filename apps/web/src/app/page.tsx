@@ -3,10 +3,9 @@
 import { useClock } from "@/lib/use-clock";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState, type CSSProperties } from "react";
 import {
   findNextLesson,
-  matchesSearch,
   DEFAULT_DAILY_GOAL_XP,
   displayStreak,
   playableLessonIds,
@@ -23,9 +22,14 @@ import { QuestPanel } from "@/components/QuestPanel";
 import { TierPlacement } from "@/components/TierPlacement";
 import { useCourseIndex } from "@/lib/content";
 import { deviceTz, useProgress } from "@/lib/progress";
+import { useStableArray } from "@/lib/stable";
+import { buildUnitIndex, filterUnits } from "@/lib/unit-search";
+import { usePrefetchLesson } from "@/lib/use-prefetch";
 
-const UNIT_COLORS = ["#4a8f00", "#1cb0f6", "#ce82ff", "#ff9600", "#ff4b4b", "#2bb6a3"];
+/** Unit badges cycle through --unit-1…6 (@aral/ui `unitColors`) via .unit-c0…5. */
+const UNIT_COLOR_COUNT = 6;
 const NO_UNITS: UnitOverview[] = [];
+const LESSON_STATE_TEXT = { done: "completed", next: "up next", locked: "locked", open: "available" } as const;
 
 export default function CourseMapPage() {
   const { progress, ready: progressReady, user } = useProgress();
@@ -37,10 +41,16 @@ export default function CourseMapPage() {
   const ready = progressReady && index !== null;
   const clockNow = useClock();
   const [selectedTier, setSelectedTier] = useState("");
-  const done = useMemo(() => new Set(progress.completedLessonIds), [progress.completedLessonIds]);
-  const next = useMemo(() => findNextLesson(units, progress.completedLessonIds, {
-    tiers: courseTiers, unlockedTierIds: progress.unlockedTierIds,
-  }, selectedTier || undefined), [units, courseTiers, progress.completedLessonIds, progress.unlockedTierIds, selectedTier]);
+  // Progress is re-derived every 30 s with new-but-equal arrays; keeping their
+  // identity means the memos below recompute only when the ids really change.
+  const completedIds = useStableArray(progress.completedLessonIds);
+  const unlockedTierIds = useStableArray(progress.unlockedTierIds);
+  const done = useMemo(() => new Set(completedIds), [completedIds]);
+  const next = useMemo(() => findNextLesson(units, completedIds, {
+    tiers: courseTiers, unlockedTierIds,
+  }, selectedTier || undefined), [units, courseTiers, completedIds, unlockedTierIds, selectedTier]);
+  // one idle download of the unit the hero points at — never bulk link prefetch
+  usePrefetchLesson(ready ? next?.lesson.id : null);
 
   const tz = deviceTz();
   const now = clockNow;
@@ -50,12 +60,12 @@ export default function CourseMapPage() {
   const started = progress.lessonsCompleted > 0;
   // Exact current exercise IDs are resolved lazily when review starts.
   const hasReview = progress.weakExerciseIds.length > 0;
-  const available = useMemo(() => playableLessonIds(units, progress.completedLessonIds, {
-    tiers: courseTiers, unlockedTierIds: progress.unlockedTierIds,
-  }), [units, courseTiers, progress.completedLessonIds, progress.unlockedTierIds]);
-  const tiers = useMemo(() => tierStatuses(units, progress.completedLessonIds, {
-    tiers: courseTiers, unlockedTierIds: progress.unlockedTierIds,
-  }), [units, courseTiers, progress.completedLessonIds, progress.unlockedTierIds]);
+  const available = useMemo(() => playableLessonIds(units, completedIds, {
+    tiers: courseTiers, unlockedTierIds,
+  }), [units, courseTiers, completedIds, unlockedTierIds]);
+  const tiers = useMemo(() => tierStatuses(units, completedIds, {
+    tiers: courseTiers, unlockedTierIds,
+  }), [units, courseTiers, completedIds, unlockedTierIds]);
 
   return (
     <>
@@ -68,7 +78,7 @@ export default function CourseMapPage() {
             <h1 className="page-title">Learn Tagalog</h1>
             <p className="page-sub">Small lessons. A little progress every day.</p>
             {!user && (
-              <p style={{ color: "var(--text-muted)", fontSize: 15 }}>
+              <p className="guest-note">
                 Playing as guest — <Link href="/register">create a free account</Link> to save progress across
                 devices.
               </p>
@@ -183,26 +193,26 @@ function TierSection({
   // the compiler rejects empty tiers, but a hand-edited bundle should not crash
   if (units.length === 0) return null;
   const offset = allUnits.indexOf(units[0]!);
-  const color = status.tier.color ?? "var(--accent)";
   const complete = status.lessonsTotal > 0 && status.lessonsDone === status.lessonsTotal;
+  // The tier colour is authored content, so it arrives as data: one custom
+  // property feeds both the header rule and the progress fill.
+  const tierStyle = status.tier.color ? ({ "--tier-color": status.tier.color } as CSSProperties) : undefined;
 
   return (
-    <section className={`tier ${status.unlocked ? "" : "locked"}`}>
-      <header className="tier-head" style={{ borderColor: color }}>
+    <section className={`tier ${status.unlocked ? "" : "locked"}`} style={tierStyle}>
+      <header className="tier-head">
         <div className="tier-head-main">
           <h2 className="tier-title">
             {!status.unlocked && <span aria-hidden>🔒 </span>}
             {status.tier.title}
-            {complete && <span className="tier-done-tag">★ done</span>}
+            {!status.unlocked && <span className="sr-only"> (locked)</span>}
+            {complete && <span className="tier-done-tag"><span aria-hidden>★ </span>done</span>}
           </h2>
           {status.tier.description && <p className="tier-desc">{status.tier.description}</p>}
         </div>
         <div className="tier-meta">
           <span className="progress-track thin">
-            <span
-              className="progress-fill"
-              style={{ width: `${status.fraction * 100}%`, display: "block", background: color }}
-            />
+            <span className="progress-fill tier-fill" style={{ width: `${status.fraction * 100}%` }} />
           </span>
           <span className="tier-count">
             {status.lessonsDone}/{status.lessonsTotal} lessons
@@ -252,11 +262,14 @@ function UnitList({
   const [page, setPage] = useState(() => Math.max(0, Math.floor(currentIndex / pageSize)));
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const filtered = useMemo(() => units.map((unit, index) => ({ unit, index })).filter(({ unit, index }) => {
-    const completed = unit.lessons.every((lesson) => done.has(lesson.id));
-    return (filter === "all" || (filter === "completed" ? completed : !completed)) &&
-      matchesSearch(query, unit.title, unit.description, String(offset + index + 1), ...unit.lessons.map((lesson) => lesson.title));
-  }), [units, query, filter, done, offset]);
+  // Normalise every unit once per list (lib/unit-search.ts); a keystroke only
+  // scans the prebuilt strings, and the deferred query keeps typing responsive.
+  const searchIndex = useMemo(() => buildUnitIndex(units, offset), [units, offset]);
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(
+    () => filterUnits(searchIndex, deferredQuery, filter, done),
+    [searchIndex, deferredQuery, filter, done],
+  );
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const activePage = Math.min(page, pageCount - 1);
   const start = activePage * pageSize;
@@ -291,28 +304,27 @@ function UnitList({
         const pct = total > 0 ? (doneCount / total) * 100 : 0;
         const isCurrent = currentUnitId === unit.id;
         const number = offset + index + 1;
-        const color = UNIT_COLORS[(offset + index) % UNIT_COLORS.length];
+        const colorClass = `unit-c${(offset + index) % UNIT_COLOR_COUNT}`;
         return (
-          <details className="unit-card" key={unit.id} open={isCurrent}>
+          <details className={`unit-card ${colorClass}`} key={unit.id} open={isCurrent}>
             <summary>
-              <span className="unit-badge" style={{ background: color }} aria-hidden>
+              {/* decorative: the number repeats the list position, and white on
+                  the lighter badge colours is not text-contrast safe */}
+              <span className="unit-badge" aria-hidden>
                 {number}
               </span>
               <span className="unit-head-main">
                 <h3 className="unit-title">{unit.title}</h3>
                 <span className="unit-head-meta">
                   <span className="progress-track thin">
-                    <span
-                      className="progress-fill"
-                      style={{ width: `${pct}%`, display: "block", background: color }}
-                    />
+                    <span className="progress-fill unit-fill" style={{ width: `${pct}%` }} />
                   </span>
-                  <span className="count" style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)" }}>
-                    {doneCount}/{total}
+                  <span className="count">
+                    {doneCount}/{total}<span className="sr-only"> lessons done</span>
                   </span>
                 </span>
               </span>
-              {doneCount === total && <span className="unit-done-tag">★ done</span>}
+              {doneCount === total && <span className="unit-done-tag"><span aria-hidden>★ </span>done</span>}
               <span className="unit-chevron" aria-hidden>
                 ▼
               </span>
@@ -358,16 +370,24 @@ function UnitLessons({
         const isDone = done.has(lesson.id);
         const isNext = lesson.id === nextLessonId;
         const locked = !available.has(lesson.id);
+        const state = isDone ? "done" : isNext ? "next" : locked ? "locked" : "open";
         return (
           <div className="lesson-row" key={lesson.id}>
-            <div className={`lesson-dot ${isDone ? "done" : isNext ? "next" : locked ? "locked" : "open"}`}>
+            {/* the glyph is decorative; the state is spoken after the title */}
+            <div className={`lesson-dot ${state}`} aria-hidden>
               {isDone ? "★" : isNext ? "▶" : locked ? "🔒" : "○"}
             </div>
-            <span className="lesson-name">{lesson.title}</span>
+            <span className="lesson-name">
+              {lesson.title}
+              <span className="sr-only">, {LESSON_STATE_TEXT[state]}</span>
+            </span>
             <span className="spacer" />
-            {!locked && (
+            {locked ? (
+              <span className="badge" aria-hidden>Locked</span>
+            ) : (
               <Link prefetch={false} className="btn btn-primary" href={`/lesson/${lesson.id}`}>
                 {isDone ? "Practice" : "Start"}
+                <span className="sr-only"> {lesson.title}</span>
               </Link>
             )}
           </div>
@@ -389,22 +409,22 @@ function MiniGoalRing({ todayXp, goal }: { todayXp: number; goal: number }) {
   return (
     <Link href="/stats" title="daily goal — view stats" className="hero-ring">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${todayXp} of ${goal} XP today`}>
-        <circle cx={cx} cy={cx} r={r} fill="none" style={{ stroke: "var(--border)" }} strokeWidth={stroke} />
+        <circle className="ring-track" cx={cx} cy={cx} r={r} fill="none" strokeWidth={stroke} />
         <circle
+          className={`ring-fill${met ? " met" : ""}`}
           cx={cx}
           cy={cx}
           r={r}
           fill="none"
-          style={{ stroke: met ? "var(--warning)" : "var(--primary)", transition: "stroke-dasharray .4s" }}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${c * frac} ${c}`}
           transform={`rotate(-90 ${cx} ${cx})`}
         />
-        <text x={cx} y={cx - 1} textAnchor="middle" style={{ fontSize: 20, fontWeight: 800, fill: "var(--text)" }}>
+        <text className="ring-value" x={cx} y={cx - 1} textAnchor="middle">
           {met ? "🎯" : todayXp}
         </text>
-        <text x={cx} y={cx + 16} textAnchor="middle" style={{ fontSize: 11, fontWeight: 700, fill: "var(--text-muted)" }}>
+        <text className="ring-label" x={cx} y={cx + 16} textAnchor="middle">
           / {goal} XP
         </text>
       </svg>

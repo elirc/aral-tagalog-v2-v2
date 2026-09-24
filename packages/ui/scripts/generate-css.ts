@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { colors, darkColors, font, radii, spacing, type Palette } from "../src/index";
+import { colors, darkColors, font, radii, spacing, unitColors, type Palette } from "../src/index";
 
 /**
  * Emits dist/tokens.css from the shared design tokens so the web app and the
@@ -29,6 +29,7 @@ const scales = [
   `  --font-md: ${px(font.sizeMd)};`,
   `  --font-lg: ${px(font.sizeLg)};`,
   `  --font-xl: ${px(font.sizeXl)};`,
+  ...unitColors.map((value, i) => `  --unit-${i + 1}: ${value};`),
 ];
 
 const css = `/* GENERATED from @aral/ui src/index.ts — do not edit, run the ui build. */

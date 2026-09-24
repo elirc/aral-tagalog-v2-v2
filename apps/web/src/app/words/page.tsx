@@ -45,7 +45,7 @@ export default function WordsPage() {
       {!loading && !error && <>
       <label className="field-label" htmlFor="word-search">Find a word or phrase</label>
       <input id="word-search" className="search-input" type="search" placeholder="Search Tagalog or English…" value={query}
-        onChange={(event) => { setQuery(event.target.value); setPage(0); }} aria-label="Search words" />
+        onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
       <div className="letter-filters" role="group" aria-label="Filter by first letter">
         {["", ...letters].map((value) => <button key={value} aria-pressed={letter === value} onClick={() => { setLetter(value!); setPage(0); }}>{value || "All"}</button>)}
       </div>

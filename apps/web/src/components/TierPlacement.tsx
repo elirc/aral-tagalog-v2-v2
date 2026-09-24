@@ -48,7 +48,8 @@ export function TierPlacement({ progress, onPlace }: { progress: UserProgress; o
           </p>
           {statuses.map((s) => (
             <div className={`placement-row ${s.unlocked ? "open" : ""}`} key={s.tier.id}>
-              <span className="placement-dot" style={{ background: s.tier.color ?? "var(--accent)" }} aria-hidden />
+              {/* authored tier colour (data); CSS supplies the default */}
+              <span className="placement-dot" style={s.tier.color ? { background: s.tier.color } : undefined} aria-hidden />
               <span className="placement-text">
                 <strong>{s.tier.title}</strong>
                 {s.tier.entryHint && <span className="placement-hint">{s.tier.entryHint}</span>}

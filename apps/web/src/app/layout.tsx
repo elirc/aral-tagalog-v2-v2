@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { colors, darkColors } from "@aral/ui";
+import { RouteFocus } from "@/components/RouteFocus";
 import { ProgressProvider } from "@/lib/progress";
-import { isIndexable, siteUrl } from "@/lib/site";
+import { isIndexable, SITE_NAME, siteUrl } from "@/lib/site";
 import "@aral/ui/tokens.css";
 import "./globals.css";
 
-const SITE_NAME = "Aral";
 const DESCRIPTION =
   "Learn Tagalog with short lessons, everyday conversations, a searchable phrasebook, and practice that follows your progress. Free, no account needed.";
 
@@ -20,12 +21,12 @@ export const metadata: Metadata = {
   robots: isIndexable() ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-// Browser chrome follows the app palette in both themes; values mirror
-// packages/ui/src/index.ts (`primary` light, `bg` dark).
+// Browser chrome follows the app palette in both themes, read from the
+// shared tokens (`primary` light, `bg` dark) — server-only, no client cost.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#58a700" },
-    { media: "(prefers-color-scheme: dark)", color: "#20262e" },
+    { media: "(prefers-color-scheme: light)", color: colors.primary },
+    { media: "(prefers-color-scheme: dark)", color: darkColors.bg },
   ],
   width: "device-width",
   initialScale: 1,
@@ -55,7 +56,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         </noscript>
-        <ProgressProvider>{children}</ProgressProvider>
+        <ProgressProvider>
+          <RouteFocus />
+          {children}
+        </ProgressProvider>
       </body>
     </html>
   );

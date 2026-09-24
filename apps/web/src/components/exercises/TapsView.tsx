@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ListenExercise, TranslateTapsExercise } from "@aral/core";
 import { playAudio } from "@/lib/audio";
 
@@ -17,10 +17,18 @@ export function TapsView({
   // picked = indices into wordBank, in tap order (indices allow duplicate words)
   const [picked, setPicked] = useState<number[]>([]);
   const [audioFailed, setAudioFailed] = useState(false);
+  const bankRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const update = (next: number[]) => {
     setPicked(next);
     onAnswerChange(next.length > 0 ? next.map((i) => exercise.wordBank[i]!) : null);
+  };
+  // Removing a word unmounts its strip chip; hand focus to the bank chip it
+  // returns to so a keyboard user never falls back to <body>.
+  const remove = (pos: number) => {
+    const wordIdx = picked[pos]!;
+    update(picked.filter((_, p) => p !== pos));
+    bankRefs.current[wordIdx]?.focus();
   };
 
   const isListen = exercise.type === "listen";
@@ -38,7 +46,7 @@ export function TapsView({
             className="audio-btn"
             onClick={() => void playAudio(exercise.audio).then((ok) => setAudioFailed(!ok))}
           >
-            🔊 Play
+            <span aria-hidden>🔊</span> Play
           </button>
           {audioFailed && (
             // a listen exercise without audio is unanswerable (and would cost
@@ -50,12 +58,12 @@ export function TapsView({
         </>
       ) : (
         <>
-          <p className="exercise-hint" style={{ marginBottom: 4 }}>
+          <p className="exercise-kicker">
             {exercise.direction === "target_to_base" ? "Translate to English" : "Translate to Tagalog"}
           </p>
           <p className="exercise-prompt">
             {exercise.audio && (
-              <button className="audio-btn" style={{ marginRight: 10, marginBottom: 0 }} onClick={() => playAudio(exercise.audio)} aria-label="play audio">
+              <button className="audio-btn inline" onClick={() => playAudio(exercise.audio)} aria-label="play audio">
                 🔊
               </button>
             )}
@@ -73,7 +81,7 @@ export function TapsView({
             lang={chipLang}
             disabled={disabled}
             aria-label={`remove ${exercise.wordBank[wordIdx]}`}
-            onClick={() => update(picked.filter((_, p) => p !== pos))}
+            onClick={() => remove(pos)}
           >
             {exercise.wordBank[wordIdx]}
           </button>
@@ -81,18 +89,25 @@ export function TapsView({
       </div>
 
       <div className="word-bank">
-        {exercise.wordBank.map((word, i) => (
-          <button
-            key={i}
-            className={`word-chip ${picked.includes(i) ? "used" : ""}`}
-            lang={chipLang}
-            aria-pressed={picked.includes(i)}
-            disabled={disabled || picked.includes(i)}
-            onClick={() => update([...picked, i])}
-          >
-            {word}
-          </button>
-        ))}
+        {exercise.wordBank.map((word, i) => {
+          const used = picked.includes(i);
+          return (
+            <button
+              key={i}
+              ref={(el) => { bankRefs.current[i] = el; }}
+              className={`word-chip ${used ? "used" : ""}`}
+              lang={chipLang}
+              aria-pressed={used}
+              // aria-disabled, not disabled: a disabled button drops keyboard
+              // focus to <body> the moment it is activated
+              aria-disabled={used || undefined}
+              disabled={disabled}
+              onClick={() => { if (!used) update([...picked, i]); }}
+            >
+              {word}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

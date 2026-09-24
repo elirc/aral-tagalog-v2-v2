@@ -3,6 +3,9 @@
  * decision, shared by robots, the sitemap and metadata. Pure so it can be
  * unit-tested; read env once at the call site and pass it in.
  */
+/** Product name: the title template suffix and every place the brand is spelled out. */
+export const SITE_NAME = "Aral";
+
 export const DEFAULT_SITE_URL = "http://localhost:3000";
 
 export interface SiteEnv {

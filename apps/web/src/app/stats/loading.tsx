@@ -1,12 +1,13 @@
-import { Skeleton, SkeletonTiles } from "@/components/Skeleton";
+import { Skeleton, SkeletonShapes, SkeletonTiles } from "@/components/Skeleton";
+import styles from "@/app/skeleton.module.css";
 
 export default function StatsLoading() {
   return (
     <>
       <Skeleton label="Loading your stats" shapes={["header", "title", "sub"]} />
-      <div style={{ maxWidth: 640, margin: "0 auto", padding: "0 16px" }}>
+      <div className={styles.pageRest}>
         <SkeletonTiles />
-        <Skeleton label="" shapes={["bar", "card", "card"]} />
+        <SkeletonShapes shapes={["bar", "card", "card"]} />
       </div>
     </>
   );

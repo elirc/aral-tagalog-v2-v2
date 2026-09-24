@@ -12,15 +12,21 @@ import { playAudio } from "@/lib/audio";
  * Blanks are filled one at a time: tapping a blank makes it active, and the
  * option row below fills whichever blank is active. That keeps the whole
  * exchange readable instead of stacking a control under every line.
+ *
+ * The lines, options and typed answers are Tagalog (`lang="fil"`); speaker
+ * names, the intro and translations are English.
  */
 export function DialogueView({
   exercise,
   onAnswerChange,
   disabled,
+  onSubmit,
 }: {
   exercise: DialogueExercise;
   onAnswerChange: (answer: string[] | null) => void;
   disabled: boolean;
+  /** Enter in the free-text input checks, once every blank is filled */
+  onSubmit?: () => void;
 }) {
   const [filled, setFilled] = useState<string[]>(() => exercise.blanks.map(() => ""));
   const [active, setActive] = useState(0);
@@ -59,7 +65,7 @@ export function DialogueView({
             onClick={() => setActive(idx)}
           >
             {/* non-breaking spaces keep an empty blank wide enough to tap */}
-            {value || "\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0"}
+            {value || "      "}
           </button>,
         );
       }
@@ -71,17 +77,12 @@ export function DialogueView({
 
   return (
     <div>
-      {exercise.intro && (
-        <p className="exercise-hint" style={{ marginBottom: 4 }}>
-          {exercise.intro}
-        </p>
-      )}
-      <p className="exercise-hint" style={{ marginBottom: 12 }}>
+      {exercise.intro && <p className="exercise-kicker">{exercise.intro}</p>}
+      <p className="exercise-hint dialogue-instruction">
         Fill in every blank
         {exercise.audio && (
           <button
-            className="audio-btn"
-            style={{ marginLeft: 10, marginBottom: 0, padding: "4px 10px" }}
+            className="audio-btn inline compact"
             onClick={() => playAudio(exercise.audio)}
             aria-label="play the conversation"
           >
@@ -94,7 +95,7 @@ export function DialogueView({
         {exercise.lines.map((line, i) => (
           <div className="dialogue-line" key={i}>
             {line.speaker && <span className="dialogue-speaker">{line.speaker}</span>}
-            <p className="dialogue-text">{renderLine(line.text)}</p>
+            <p className="dialogue-text" lang="fil">{renderLine(line.text)}</p>
             {line.translation && <p className="dialogue-translation">{line.translation}</p>}
           </div>
         ))}
@@ -107,6 +108,7 @@ export function DialogueView({
           {activeBlank.options.map((opt) => (
             <button
               key={opt}
+              lang="fil"
               className={`word-chip ${filled[active] === opt ? "selected choice-btn" : ""}`}
               aria-pressed={filled[active] === opt}
               disabled={disabled}
@@ -119,11 +121,18 @@ export function DialogueView({
       ) : (
         <input
           className="blank-input"
+          lang="fil"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
           value={filled[active] ?? ""}
           disabled={disabled}
           placeholder={`Blank ${active + 1}`}
           aria-label={`answer for blank ${active + 1}`}
           onChange={(e) => update(active, e.target.value, false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !disabled && filled.every((v) => v.trim() !== "")) onSubmit?.();
+          }}
         />
       )}
     </div>

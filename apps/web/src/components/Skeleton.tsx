@@ -12,9 +12,16 @@ export function Skeleton({ label, shapes, bare = false }: { label: string; shape
   return (
     <div className={bare ? undefined : styles.page} role="status" aria-live="polite" aria-busy="true">
       <span className={styles.srOnly}>{label}</span>
-      <div aria-hidden="true">
-        {shapes.map((shape, index) => <div key={index} className={`${styles.block} ${styles[shape]}`} />)}
-      </div>
+      <SkeletonShapes shapes={shapes} />
+    </div>
+  );
+}
+
+/** More shapes for a page whose status is already announced by one Skeleton — no second (empty) status region. */
+export function SkeletonShapes({ shapes }: { shapes: Shape[] }) {
+  return (
+    <div aria-hidden="true">
+      {shapes.map((shape, index) => <div key={index} className={`${styles.block} ${styles[shape]}`} />)}
     </div>
   );
 }

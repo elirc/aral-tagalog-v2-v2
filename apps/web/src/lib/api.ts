@@ -1,4 +1,5 @@
 import type { ProgressEvent, UserProgress } from "@aral/core";
+import { parseRetryAfter } from "./retry-after";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   (process.env.NODE_ENV === "production" ? "/api" : "http://localhost:3001");
@@ -28,7 +29,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new ApiError(res.status, (body as { error?: string }).error ?? res.statusText);
+      // 429/503 may say how long to wait. Cross-origin, the header is only
+      // readable when the API lists it in Access-Control-Expose-Headers;
+      // otherwise this stays undefined and callers use generic wording.
+      const retryAfterSeconds = res.status === 429 || res.status === 503 ? parseRetryAfter(res.headers.get("retry-after")) : undefined;
+      throw new ApiError(res.status, (body as { error?: string }).error ?? res.statusText, retryAfterSeconds);
     }
     if (res.status === 204) return undefined as T;
     return await res.json() as T;
@@ -45,6 +50,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** clamped seconds from Retry-After on a 429/503, when the response carried a readable one */
+    public retryAfterSeconds?: number,
   ) {
     super(message);
   }

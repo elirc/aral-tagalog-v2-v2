@@ -51,14 +51,17 @@ export function ChoiceView({
     <div>
       <p className="exercise-prompt">
         {exercise.audio && (
-          <button className="audio-btn" style={{ marginRight: 10, marginBottom: 0 }} onClick={() => playAudio(exercise.audio)} aria-label="play audio">
+          <button className="audio-btn inline" onClick={() => playAudio(exercise.audio)} aria-label="play audio">
             🔊
           </button>
         )}
         {exercise.prompt}
       </p>
       {exercise.hint && <p className="exercise-hint">{exercise.hint}</p>}
-      <div className="choice-list">
+      {/* No lang="fil" here: ChoiceExercise has no direction field, so the
+          options may be Tagalog or English. Marking them would mislead a screen
+          reader half the time; the content schema would need a direction first. */}
+      <div className="choice-list" role="group" aria-label={disabled ? "Answer options" : "Choose one answer; press 1 to " + options.length}>
         {options.map((opt, i) => (
           <button
             key={opt}

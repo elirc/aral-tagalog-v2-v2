@@ -92,3 +92,10 @@ export const font = {
   sizeLg: 22,
   sizeXl: 28,
 } as const;
+
+/**
+ * Decorative course-map badge colours, cycled per unit. Theme-independent and
+ * never behind meaningful text (the unit number on them is aria-hidden; the
+ * unit title beside the badge carries the information).
+ */
+export const unitColors = ["#4a8f00", "#1cb0f6", "#ce82ff", "#ff9600", "#ff4b4b", "#2bb6a3"] as const;

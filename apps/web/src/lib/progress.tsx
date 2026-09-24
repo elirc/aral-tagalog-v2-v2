@@ -4,12 +4,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { reduceEvents, type ProgressEvent, type UserProgress } from "@aral/core";
 import { api, ApiError, type AuthTokens, type AuthUser } from "./api";
 import { AUTH_KEY, authScope, ProgressStorage, type LocalProgress } from "./progress-storage";
+import { shouldSync } from "./retry-after";
 
 export function deviceTz(): string {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }
   catch { return "UTC"; }
 }
-type SyncStatus = "idle" | "syncing" | "error";
+/** `throttled`: the API answered 429; sync waits for its Retry-After (60 s when unreadable). */
+type SyncStatus = "idle" | "syncing" | "error" | "throttled";
+/** Wait used when a 429 carries no readable Retry-After (e.g. not exposed cross-origin). */
+const DEFAULT_THROTTLE_SECONDS = 60;
 interface ProgressContextValue {
   ready: boolean;
   progress: UserProgress;
@@ -21,6 +25,8 @@ interface ProgressContextValue {
   pendingCount: number;
   needsRelogin: boolean;
   syncStatus: SyncStatus;
+  /** epoch ms before which sync will not run (after a 429), else null */
+  syncRetryAt: number | null;
   storageError: boolean;
   rejectedCount: number;
 }
@@ -41,6 +47,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const syncingRef = useRef(false);
   const mountedRef = useRef(false);
   const syncAgainRef = useRef(false);
+  // One gate for every trigger (outbox change, focus, online, interval, Retry):
+  // after a 429 nothing calls /sync again until the server's delay has passed.
+  const retryAtRef = useRef<number | null>(null);
+  const [syncRetryAt, setSyncRetryAt] = useState<number | null>(null);
+  const clearThrottle = useCallback(() => {
+    retryAtRef.current = null;
+    setSyncRetryAt(null);
+  }, []);
 
   const applyLocal = useCallback(() => {
     const storage = storageRef.current;
@@ -66,6 +80,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           generationRef.current += 1;
           setRejectedCount(0);
           setSyncStatus("idle");
+          retryAtRef.current = null;
+          setSyncRetryAt(null);
         }
         authRef.current = next;
         setAuth(next);
@@ -96,6 +112,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     const storage = storageRef.current;
     const initialAuth = authRef.current;
     if (!storage || !initialAuth || !mountedRef.current) return;
+    if (!shouldSync(Date.now(), retryAtRef.current)) return;
     if (syncingRef.current) {
       syncAgainRef.current = true;
       return;
@@ -160,6 +177,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       if (active()) {
         setNeedsRelogin(false);
         setSyncStatus("idle");
+        clearThrottle();
       }
     };
     try {
@@ -168,8 +186,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           if (lock) await run();
         });
       } else await run();
-    } catch {
-      if (active()) setSyncStatus("error");
+    } catch (error) {
+      if (active() && error instanceof ApiError && error.status === 429) {
+        const retryAt = Date.now() + (error.retryAfterSeconds ?? DEFAULT_THROTTLE_SECONDS) * 1000;
+        retryAtRef.current = retryAt;
+        setSyncRetryAt(retryAt);
+        setSyncStatus("throttled");
+      } else if (active()) setSyncStatus("error");
     } finally {
       syncingRef.current = false;
       if (syncAgainRef.current && mountedRef.current) {
@@ -177,7 +200,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         void syncNow();
       }
     }
-  }, [applyLocal]);
+  }, [applyLocal, clearThrottle]);
 
   const adoptAuth = useCallback(async (tokens: AuthTokens) => {
     const storage = storageRef.current;
@@ -190,9 +213,10 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setNeedsRelogin(false);
     setRejectedCount(0);
     setSyncStatus("idle");
+    clearThrottle();
     applyLocal();
     await syncNow();
-  }, [applyLocal, syncNow]);
+  }, [applyLocal, syncNow, clearThrottle]);
 
   const logout = useCallback(() => {
     const tokens = authRef.current;
@@ -203,10 +227,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     setNeedsRelogin(false);
     setSyncStatus("idle");
     setRejectedCount(0);
+    clearThrottle();
     // Keep unsynced lessons for the next login to this account.
     applyLocal();
     if (tokens) void api.logout(tokens.refreshToken).catch(() => {});
-  }, [applyLocal]);
+  }, [applyLocal, clearThrottle]);
 
   useEffect(() => {
     if (!ready || !auth || needsRelogin) return;
@@ -214,6 +239,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
     // Baseline responses must not cause an endless chain of empty syncs.
   }, [ready, auth, needsRelogin, local.outbox.length, syncNow]);
+
+  // Resume exactly when the server said we may; the gate in syncNow already
+  // turns every earlier trigger into a no-op.
+  useEffect(() => {
+    if (syncRetryAt === null) return;
+    const timer = setTimeout(() => void syncNow(), Math.max(0, syncRetryAt - Date.now()) + 50);
+    return () => clearTimeout(timer);
+  }, [syncRetryAt, syncNow]);
 
   useEffect(() => {
     if (!ready) return;
@@ -232,9 +265,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     ready, progress, user: auth?.user ?? null, addEvents, adoptAuth, logout, syncNow,
-    pendingCount: local.outbox.length, needsRelogin, syncStatus, storageError, rejectedCount,
-  }), [ready, progress, auth, addEvents, adoptAuth, logout, syncNow, local.outbox.length, needsRelogin, syncStatus, storageError, rejectedCount]);
+    pendingCount: local.outbox.length, needsRelogin, syncStatus, syncRetryAt, storageError, rejectedCount,
+  }), [ready, progress, auth, addEvents, adoptAuth, logout, syncNow, local.outbox.length, needsRelogin, syncStatus, syncRetryAt, storageError, rejectedCount]);
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;
+}
+/** The progress context, or null outside the provider — for error boundaries that must never throw. */
+export function useProgressOptional(): ProgressContextValue | null {
+  return useContext(ProgressContext);
 }
 export function useProgress(): ProgressContextValue {
   const context = useContext(ProgressContext);

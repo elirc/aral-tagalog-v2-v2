@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { blend, contrastRatio, relativeLuminance } from "./contrast";
-import { colors, darkColors, type Palette } from "./index";
+import { colors, darkColors, unitColors, type Palette } from "./index";
 
 /*
  * The palette's contrast claims, as a table. Each row is a foreground/background
@@ -111,5 +111,6 @@ describe("palette shape", () => {
     for (const [, palette] of palettes) {
       for (const [key, value] of Object.entries(palette)) assert.match(value, /^#[0-9a-f]{6}$/, key);
     }
+    for (const value of unitColors) assert.match(value, /^#[0-9a-f]{6}$/);
   });
 });
