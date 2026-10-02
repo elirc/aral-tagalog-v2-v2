@@ -55,6 +55,10 @@ pnpm smoke       # end-to-end checks against the RUNNING stack (db + api:dev)
 
 `docs/TESTING.md` explains what every test guards and why it exists.
 
+**Upskilling course:** [upskilling/course/LEARNING-PATH.md](upskilling/course/LEARNING-PATH.md)
+traces the offline-sync promise end to end and turns the unit suites into
+break/extend/boundary exercises.
+
 ## How the pieces fit
 
 - **Content pipeline:** author YAML in `packages/content/course/en-tl/`, run
