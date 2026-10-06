@@ -29,7 +29,7 @@
 | 16 | [apps/api/src/app.ts](../../../apps/api/src/app.ts#L16-L28) | how routes/db are wired; `origin: true` CORS |
 | 17 | [apps/api/src/auth.ts](../../../apps/api/src/auth.ts#L9-L50) | JWT vs hashed refresh token split; `requireAuth` preHandler |
 | 18 | [apps/api/src/routes/auth.ts](../../../apps/api/src/routes/auth.ts#L14-L74) | rotation (delete-then-issue); email lowercasing |
-| 19 | [apps/api/src/routes/sync.ts](../../../apps/api/src/routes/sync.ts#L8-L67) | zod event schema duplicated from core types; clamp; `onConflictDoNothing` |
+| 19 | [apps/api/src/routes/sync.ts](../../../apps/api/src/routes/sync.ts#L9-L48) | zod event schema duplicated from core types; clamp; `onConflictDoNothing` |
 | 20 | [apps/api/src/progress.ts](../../../apps/api/src/progress.ts#L6-L13) | server reuses the client's reducer — the payoff of shared core |
 | 21 | [packages/content/src/compile.ts](../../../packages/content/src/compile.ts#L31-L127) | deterministic shuffle; auto word banks; audio manifest |
 | 22 | [apps/api/src/routes/content.ts](../../../apps/api/src/routes/content.ts#L11-L38) | filename allowlist regexes; immutable cache headers |

@@ -29,7 +29,7 @@ Order matters: `content:build` must run before web/mobile bundling because both 
 | 4 | [packages/core/src/events.ts](../../packages/core/src/events.ts#L13-L86) | The event log — the repo's central idea |
 | 5 | [packages/core/src/session.ts](../../packages/core/src/session.ts#L25-L84) | Lesson state machine (pure, no React) |
 | 6 | [packages/db/src/schema.ts](../../packages/db/src/schema.ts#L14-L59) | Three tables; notice what's *not* stored |
-| 7 | [apps/api/src/routes/sync.ts](../../apps/api/src/routes/sync.ts#L40-L67) | The only write path for progress |
+| 7 | [apps/api/src/routes/sync.ts](../../apps/api/src/routes/sync.ts#L22-L48) | The only write path for progress |
 | 8 | [apps/web/src/lib/progress.tsx](../../apps/web/src/lib/progress.tsx#L21-L124) | Client store: outbox + baseline overlay |
 | 9 | [apps/web/src/components/LessonPlayer.tsx](../../apps/web/src/components/LessonPlayer.tsx#L33-L120) | Where UI meets the core engine |
 | 10 | [packages/content/src/compile.ts](../../packages/content/src/compile.ts#L63-L127) | Authoring format → runtime format |
@@ -39,7 +39,7 @@ Order matters: `content:build` must run before web/mobile bundling because both 
 Do these with the code open, filling a scrap trace table (step → file → data shape). Full versions in [key flows](01-codebase-cartography/05-key-flows.md).
 
 1. **Answer an exercise (web):** click a word chip in `TapsView` → `LessonPlayer.check()` → `submitAnswer()` in core → wrong answers append a `hearts_lost` event. Start at [LessonPlayer.tsx#L93](../../apps/web/src/components/LessonPlayer.tsx#L93-L101).
-2. **Sync progress:** `addEvents` writes localStorage outbox → debounced effect → `POST /sync` → server inserts with `onConflictDoNothing` → response becomes the new client baseline. Start at [progress.tsx#L80](../../apps/web/src/lib/progress.tsx#L80-L124), then [sync.ts#L41](../../apps/api/src/routes/sync.ts#L41-L66).
+2. **Sync progress:** `addEvents` writes localStorage outbox → debounced effect → `POST /sync` → server inserts with `onConflictDoNothing` → response becomes the new client baseline. Start at [progress.tsx#L80](../../apps/web/src/lib/progress.tsx#L80-L124), then [sync.ts#L41](../../apps/api/src/routes/sync.ts#L23-L47).
 
 ## 4. One small safe change
 

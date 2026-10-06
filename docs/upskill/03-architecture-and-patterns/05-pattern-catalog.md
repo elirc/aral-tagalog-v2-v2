@@ -18,7 +18,7 @@ Drill: write the `UserProgress` you'd get from: lose 2 hearts, complete lesson (
 ## Pattern 2: Idempotency Key
 Problem it solves: retries and replays must not double-apply.
 General shape: caller generates a unique operation id; receiver upserts/ignores on conflict.
-Real example: client UUID + composite PK + [`onConflictDoNothing`](../../../apps/api/src/routes/sync.ts#L60); key uniqueness scoped per user ([schema.ts#L57](../../../packages/db/src/schema.ts#L57)).
+Real example: client UUID + composite PK + [`onConflictDoNothing`](../../../apps/api/src/routes/sync.ts#L43); key uniqueness scoped per user ([schema.ts#L57](../../../packages/db/src/schema.ts#L57)).
 Second example: `INSERT OR IGNORE` in the mobile outbox ([storage.ts#L45-L50](../../../apps/mobile/src/lib/storage.ts#L45-L50)) — same idea, device-local.
 Why it works: the *database* enforces it; app code can't forget.
 Failure modes: key generated per-attempt instead of per-operation (breaks the whole point); global instead of per-tenant keys (cross-user denial).
@@ -69,7 +69,7 @@ Drill: describe the bug if the outbox clear at [web #L94-L95](../../../apps/web/
 ## Pattern 7: Discriminated Union Contract
 Problem: many message/exercise kinds flowing through one channel, each with different fields.
 Shape: `{ type: "a", ... } | { type: "b", ... }` + exhaustive switch.
-Real: exercises ([types.ts#L108-L114](../../../packages/core/src/types.ts#L108-L114)); events ([events.ts#L13-L31](../../../packages/core/src/events.ts#L13-L31)); mirrored in zod `discriminatedUnion` ([sync.ts#L8](../../../apps/api/src/routes/sync.ts#L8), [content schema.ts](../../../packages/content/src/schema.ts)).
+Real: exercises ([types.ts#L108-L114](../../../packages/core/src/types.ts#L108-L114)); events ([events.ts#L13-L31](../../../packages/core/src/events.ts#L13-L31)); mirrored in zod `discriminatedUnion` ([sync-validation.ts#L28](../../../apps/api/src/sync-validation.ts#L28), [content schema.ts](../../../packages/content/src/schema.ts)).
 Failure modes: forgetting the runtime mirror (types erase!); non-exhaustive default cases that swallow new variants silently.
 Interview angle: "model a webhook payload with several event types."
 Drill: from [fake-code contrasts #8](../04-code-reading-gym/03-fake-code-contrasts.md), refactor the class-hierarchy version into a union.

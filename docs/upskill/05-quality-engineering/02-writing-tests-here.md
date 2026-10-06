@@ -84,11 +84,11 @@ it("replayed sync batches change nothing", async () => {
 });
 ```
 
-This pins the composite-PK + `onConflictDoNothing` behavior ([sync.ts#L60](../../../apps/api/src/routes/sync.ts#L60), [schema.ts#L57](../../../packages/db/src/schema.ts#L57)) — the system's central promise, currently guarded by nothing but a curl transcript.
+This pins the composite-PK + `onConflictDoNothing` behavior ([sync.ts#L43](../../../apps/api/src/routes/sync.ts#L43), [schema.ts#L57](../../../packages/db/src/schema.ts#L57)) — the system's central promise, currently guarded by nothing but a curl transcript.
 
 ## Recipe 8: Web store test without a browser
 
-The web store is React-coupled, but its policy is testable via `@testing-library/react`'s `renderHook` + a localStorage stub — *or*, better, do the [refactor kata](../../06-contribution-practice/04-refactor-and-design-katas.md) first (extract `createProgressStore`) and test it as a pure module with a fake transport: assert "outbox survives failed sync," "baseline adoption clears outbox," "401 triggers exactly one refresh." Lesson: when a test is hard to write, consider whether the *code* is mislocated before reaching for heavier tooling.
+The web store is React-coupled, but its policy is testable via `@testing-library/react`'s `renderHook` + a localStorage stub — *or*, better, do the [refactor kata](../06-contribution-practice/04-refactor-and-design-katas.md) first (extract `createProgressStore`) and test it as a pure module with a fake transport: assert "outbox survives failed sync," "baseline adoption clears outbox," "401 triggers exactly one refresh." Lesson: when a test is hard to write, consider whether the *code* is mislocated before reaching for heavier tooling.
 
 ## Command reference
 
